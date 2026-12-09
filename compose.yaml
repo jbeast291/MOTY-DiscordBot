@@ -12,3 +12,5 @@
     environment:
       MARIADB_DATABASE: moty26
       MARIADB_ROOT_PASSWORD: gary
+
+#docker compose up
