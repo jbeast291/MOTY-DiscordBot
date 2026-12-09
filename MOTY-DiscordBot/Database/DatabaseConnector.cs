@@ -22,30 +22,60 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
 
     public async Task StartAsync(CancellationToken stoppingToken)
     {
-        await DatabaseSetup.InitializeDatabase(cmd => ExecuteCommand(cmd, stoppingToken));
+        await DatabaseSetup.InitializeDatabase(cmd => ExecuteCommand(cmd));
+        Console.WriteLine(await RemoveNominee(2018477249012));
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
-    private async Task ExecuteCommand(string command, CancellationToken stoppingToken)
+    private async Task ExecuteCommand(
+        string command, 
+        MySqlParameter[]? parameters = null, 
+        Func<MySqlDataReader, Task>? readerCallback = null)
     {
-        await using var conn = new MySqlConnection(_connString);
-        await conn.OpenAsync(stoppingToken);
-
-        await using var sqlCommand = new MySqlCommand(command, conn);
-        await using var reader = await sqlCommand.ExecuteReaderAsync(stoppingToken);
+        await using MySqlConnection conn = new(_connString);
+        await conn.OpenAsync();
+        await using MySqlCommand sqlCommand = new(command, conn);
+        if (parameters != null) { sqlCommand.Parameters.AddRange(parameters); }
+        await using MySqlDataReader reader = await sqlCommand.ExecuteReaderAsync();
+        if (readerCallback != null) {
+            await readerCallback.Invoke(reader);
+        }
     }
 
     public string DatabaseName => "Primary Database";
-    
-    public Task<bool> AddNominee(ulong userId)
-    {
-        throw new NotImplementedException();
+
+    public async Task<bool> AddNominee(ulong userId) {
+        bool inserted = false;
+        await ExecuteCommand(
+            """
+            INSERT IGNORE INTO nominees (discordID) VALUES (@id);
+            SELECT ROW_COUNT() > 0;
+            """,
+            [new("@id", userId)],
+            async reader => {
+                await reader.ReadAsync();
+                inserted = reader[0].Equals(1);
+            }
+        );
+        return inserted;
     }
 
-    public Task<bool> RemoveNominee(ulong userId)
+    public async Task<bool> RemoveNominee(ulong userId)
     {
-        throw new NotImplementedException();
+        bool inserted = false;
+        await ExecuteCommand(
+            """
+            DELETE FROM nominees WHERE discordID = @id;
+            SELECT ROW_COUNT() > 0;
+            """,
+            [new("@id", userId)],
+            async reader => {
+                await reader.ReadAsync();
+                inserted = reader[0].Equals(1);
+            }
+        );
+        return inserted;
     }
 
     public Task<bool> SetNomineeMods(ulong nomineeId, Mod[] mods)
