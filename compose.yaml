@@ -1,0 +1,7 @@
+﻿services:
+  moty-discordbot:
+    image: moty-discordbot
+    build:
+      context: .
+      dockerfile: MOTY-DiscordBot/Dockerfile
+
