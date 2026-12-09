@@ -6,7 +6,7 @@ using MySqlConnector;
 
 namespace MOTY_DiscordBot.Database;
 
-public class DatabaseConnector : BackgroundService, IDatabaseAccess
+public class DatabaseConnector : IHostedService, IDatabaseAccess
 {
     private string _connString;
 
@@ -20,28 +20,14 @@ public class DatabaseConnector : BackgroundService, IDatabaseAccess
                       $"Password={_config.Password};";
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    public async Task StartAsync(CancellationToken stoppingToken)
     {
-        await ExecuteCommand(
-            """
-            CREATE TABLE IF NOT EXISTS nominees(
-                discordID BIGINT PRIMARY KEY,
-                mods MEDIUMTEXT,
-                teams MEDIUMTEXT
-            );
-            
-            CREATE TABLE IF NOT EXISTS votes(
-                nomineeDiscordID BIGINT NOT NULL,
-                voterDiscordID BIGINT NOT NULL,
-                vote ENUM('first', 'second', 'third') NOT NULL,
-                time DATETIME NULL DEFAULT current_time()
-            );
-            """,
-            stoppingToken
-        );
+        await DatabaseSetup.InitializeDatabase(cmd => ExecuteCommand(cmd, stoppingToken));
     }
 
-    public async Task ExecuteCommand(string command, CancellationToken stoppingToken)
+    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private async Task ExecuteCommand(string command, CancellationToken stoppingToken)
     {
         await using var conn = new MySqlConnection(_connString);
         await conn.OpenAsync(stoppingToken);
