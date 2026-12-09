@@ -51,7 +51,7 @@ public class DatabaseConnector : BackgroundService, IDatabaseAccess
     }
 
     public string DatabaseName => "Primary Database";
-
+    
     public bool AddNominee(ulong userId)
     {
         throw new NotImplementedException();
@@ -62,12 +62,22 @@ public class DatabaseConnector : BackgroundService, IDatabaseAccess
         throw new NotImplementedException();
     }
 
-    public bool SetNomineeMods(ulong userId, string[] mods)
+    public bool SetNomineeMods(ulong nomineeId, Mod[] mods)
     {
         throw new NotImplementedException();
     }
 
-    public bool SetNomineeTeams(ulong userId, string[] teams)
+    public bool AddOrReplaceNomineeMod(ulong nomineeId, Mod mod)
+    {
+        throw new NotImplementedException();
+    }
+
+    public bool RemoveNomineeMod(ulong nomineeId, Mod mod)
+    {
+        throw new NotImplementedException();
+    }
+
+    public bool SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams)
     {
         throw new NotImplementedException();
     }
@@ -77,7 +87,7 @@ public class DatabaseConnector : BackgroundService, IDatabaseAccess
         throw new NotImplementedException();
     }
 
-    public Nominee? FetchNomineeData(ulong userId)
+    public Nominee? GetNomineeDataIfNominated(ulong userId)
     {
         throw new NotImplementedException();
     }
@@ -87,22 +97,22 @@ public class DatabaseConnector : BackgroundService, IDatabaseAccess
         throw new NotImplementedException();
     }
 
-    public VoteResult CastFirstChoiceVote(ulong voter, ulong nominee)
+    public Task<VoteResult> CastFirstChoiceVote(ulong voter, ulong nominee)
     {
         throw new NotImplementedException();
     }
 
-    public VoteResult CastSecondChoiceVote(ulong voter, ulong nominee)
+    public Task<VoteResult> CastSecondChoiceVote(ulong voter, ulong nominee)
     {
         throw new NotImplementedException();
     }
 
-    public VoteResult CastThirdChoiceVote(ulong voter, ulong nominee)
+    public Task<VoteResult> CastThirdChoiceVote(ulong voter, ulong nominee)
     {
         throw new NotImplementedException();
     }
 
-    public Ballot? GetBallot(ulong userId)
+    public Task<Ballot?> GetBallot(ulong userId)
     {
         throw new NotImplementedException();
     }

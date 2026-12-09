@@ -1,3 +1,4 @@
 namespace MOTY_DiscordBot.Data;
 
-public record Nominee(ulong UserId, string? Nickname, string[]? Mods, string[]? Teams, int Points);
+// the ILists should ideally be IReadonlyCollections but for testing purposes this was way more convenient
+public record Nominee(ulong UserId, string? Nickname, IList<Mod> Mods, IList<string> Teams, int Points);

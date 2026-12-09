@@ -7,13 +7,15 @@ public interface IDatabaseAccess
     string DatabaseName { get; }
     bool AddNominee(ulong userId);
     bool RemoveNominee(ulong userId);
-    bool SetNomineeMods(ulong userId, string[] mods);
-    bool SetNomineeTeams(ulong userId, string[] teams);
+    bool SetNomineeMods(ulong nomineeId, Mod[] mods);
+    bool AddOrReplaceNomineeMod(ulong nomineeId, Mod mod);
+    bool RemoveNomineeMod(ulong nomineeId, Mod mod);
+    bool SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams);
     IReadOnlyCollection<Nominee> ReadAllNominees();
-    Nominee? FetchNomineeData(ulong userId);
+    Nominee? GetNomineeDataIfNominated(ulong userId);
     IReadOnlyCollection<Ballot> ReadAllBallots();
-    VoteResult CastFirstChoiceVote(ulong voter, ulong nominee);
-    VoteResult CastSecondChoiceVote(ulong voter, ulong nominee);
-    VoteResult CastThirdChoiceVote(ulong voter, ulong nominee);
-    Ballot? GetBallot(ulong userId);
+    Task<VoteResult> CastFirstChoiceVote(ulong voter, ulong nominee);
+    Task<VoteResult> CastSecondChoiceVote(ulong voter, ulong nominee);
+    Task<VoteResult> CastThirdChoiceVote(ulong voter, ulong nominee);
+    Task<Ballot?> GetBallot(ulong userId);
 }

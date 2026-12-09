@@ -1,3 +1,4 @@
+using System.Reflection.Metadata;
 using MOTY_DiscordBot.Data;
 using MOTY_DiscordBot.Interfaces;
 
@@ -5,6 +6,11 @@ namespace MOTY_DiscordBot.Testing;
 
 public class TestDatabase : IDatabaseAccess
 {
+    private static bool IsVotingPeriodOngoing()
+    {
+        return DateTime.Now <= new DateTime(2026, 12, 30);
+    }
+    
     private static Dictionary<ulong, Nominee> _nominees = new();
     private static Dictionary<ulong, Ballot> _ballots = new();
 
@@ -12,7 +18,7 @@ public class TestDatabase : IDatabaseAccess
 
     public bool AddNominee(ulong userId)
     {
-        return _nominees.TryAdd(userId, new Nominee(userId, null, null, null, 0));
+        return _nominees.TryAdd(userId, new Nominee(userId, null, new List<Mod>(), new List<string>(), 0));
     }
 
     public bool RemoveNominee(ulong userId)
@@ -20,25 +26,57 @@ public class TestDatabase : IDatabaseAccess
         return _nominees.Remove(userId);
     }
 
-    public bool SetNomineeMods(ulong userId, string[] mods)
+    public bool SetNomineeMods(ulong nomineeId, Mod[] mods)
     {
-        if (!_nominees.TryGetValue(userId, out Nominee? nominee))
+        if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
             return false;
         }
 
-        _nominees[userId] = nominee with { Mods = mods };
+        _nominees[nomineeId] = nominee with { Mods = mods };
         return true;
     }
 
-    public bool SetNomineeTeams(ulong userId, string[] teams)
+    public bool AddOrReplaceNomineeMod(ulong nomineeId, Mod mod)
     {
-        if (!_nominees.TryGetValue(userId, out Nominee? nominee))
+        if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
             return false;
         }
 
-        _nominees[userId] = nominee with { Mods = teams };
+        var mods = new List<Mod>(nominee.Mods);
+
+        int existingIndex = mods.FindIndex(m => m.Name == mod.Name || m.Url == mod.Url);
+        if (existingIndex >= 0)
+        {
+            mods[existingIndex] = mod;
+            _nominees[nomineeId] = nominee with { Mods = mods };
+            return true;
+        }
+        
+        mods.Add(mod);
+        _nominees[nomineeId] = nominee with { Mods = mods };
+        return true;
+    }
+
+    public bool RemoveNomineeMod(ulong nomineeId, Mod mod)
+    {
+        if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
+        {
+            return false;
+        }
+
+        return nominee.Mods.Remove(mod);
+    }
+
+    public bool SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams)
+    {
+        if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
+        {
+            return false;
+        }
+
+        _nominees[nomineeId] = nominee with { Teams = new List<string>(teams) };
         return true;
     }
 
@@ -47,7 +85,7 @@ public class TestDatabase : IDatabaseAccess
         return _nominees.Values;
     }
 
-    public Nominee? FetchNomineeData(ulong userId)
+    public Nominee? GetNomineeDataIfNominated(ulong userId)
     {
         return _nominees.GetValueOrDefault(userId);
     }
@@ -57,12 +95,14 @@ public class TestDatabase : IDatabaseAccess
         return _ballots.Values;
     }
 
-    public VoteResult CastFirstChoiceVote(ulong voter, ulong nominee)
+    public Task<VoteResult> CastFirstChoiceVote(ulong voter, ulong nominee)
     {
         if (!IsVotingPeriodOngoing())
         {
-            return VoteResult.VotingPeriodOver;
+            return Task.FromResult(VoteResult.VotingPeriodOver);
         }
+        
+        if (!_nominees.ContainsKey(nominee)) return Task.FromResult(VoteResult.NotNominated);
         
         if (_ballots.TryGetValue(voter, out Ballot? ballot))
         {
@@ -71,23 +111,25 @@ public class TestDatabase : IDatabaseAccess
             
             if (changed)
             {
-                return VoteResult.ChangedVote;
+                return Task.FromResult(VoteResult.ChangedVote);
             }
             
             _ballots[voter] = ballot with { FirstChoice = nominee };
-            return VoteResult.VotedSuccessfully;
+            return Task.FromResult(VoteResult.VotedSuccessfully);
         }
         
         _ballots.Add(voter, new Ballot(voter, nominee, 0, 0));
-        return VoteResult.VotedSuccessfully;
+        return Task.FromResult(VoteResult.VotedSuccessfully);
     }
 
-    public VoteResult CastSecondChoiceVote(ulong voter, ulong nominee)
+    public Task<VoteResult> CastSecondChoiceVote(ulong voter, ulong nominee)
     {
         if (!IsVotingPeriodOngoing())
         {
-            return VoteResult.VotingPeriodOver;
+            return Task.FromResult(VoteResult.VotingPeriodOver);
         }
+
+        if (!_nominees.ContainsKey(nominee)) return Task.FromResult(VoteResult.NotNominated);
         
         if (_ballots.TryGetValue(voter, out Ballot? ballot))
         {
@@ -96,23 +138,25 @@ public class TestDatabase : IDatabaseAccess
             
             if (changed)
             {
-                return VoteResult.ChangedVote;
+                return Task.FromResult(VoteResult.ChangedVote);
             }
             
             _ballots[voter] = ballot with { SecondChoice = nominee };
-            return VoteResult.VotedSuccessfully;
+            return Task.FromResult(VoteResult.VotedSuccessfully);
         }
         
         _ballots.Add(voter, new Ballot(voter, 0, nominee, 0));
-        return VoteResult.VotedSuccessfully;
+        return Task.FromResult(VoteResult.VotedSuccessfully);
     }
 
-    public VoteResult CastThirdChoiceVote(ulong voter, ulong nominee)
+    public Task<VoteResult> CastThirdChoiceVote(ulong voter, ulong nominee)
     {
         if (!IsVotingPeriodOngoing())
         {
-            return VoteResult.VotingPeriodOver;
+            return Task.FromResult(VoteResult.VotingPeriodOver);
         }
+        
+        if (!_nominees.ContainsKey(nominee)) return Task.FromResult(VoteResult.NotNominated);
         
         if (_ballots.TryGetValue(voter, out Ballot? ballot))
         {
@@ -121,24 +165,19 @@ public class TestDatabase : IDatabaseAccess
             
             if (changed)
             {
-                return VoteResult.ChangedVote;
+                return Task.FromResult(VoteResult.ChangedVote);
             }
             
             _ballots[voter] = ballot with { ThirdChoice = nominee };
-            return VoteResult.VotedSuccessfully;
+            return Task.FromResult(VoteResult.VotedSuccessfully);
         }
         
         _ballots.Add(voter, new Ballot(voter, 0, 0, nominee));
-        return VoteResult.VotedSuccessfully;
+        return Task.FromResult(VoteResult.VotedSuccessfully);
     }
 
-    private bool IsVotingPeriodOngoing()
+    public Task<Ballot?> GetBallot(ulong userId)
     {
-        return DateTime.Now <= new DateTime(2026, 12, 30);
-    }
-
-    public Ballot? GetBallot(ulong userId)
-    {
-        return _ballots.GetValueOrDefault(userId);
+        return Task.FromResult(_ballots.GetValueOrDefault(userId));
     }
 }

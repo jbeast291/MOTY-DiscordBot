@@ -5,5 +5,6 @@ public enum VoteResult
     None,
     VotedSuccessfully,
     ChangedVote,
-    VotingPeriodOver
+    VotingPeriodOver,
+    NotNominated
 }

@@ -1,0 +1,34 @@
+using Discord;
+using Discord.Interactions;
+using MOTY_DiscordBot.Data;
+using MOTY_DiscordBot.Interfaces;
+
+namespace MOTY_DiscordBot.Discord.Commands;
+
+public class AddNomineeModCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
+{
+    [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
+    [SlashCommand("add_nominee_mod", "Adds a mod to a nominee's contributions.")]
+    public async Task RunCommand(
+        [Summary("user", "The nominee.")] IUser user,
+        [Summary("mod_name", "The name of the mod.")] string modName,
+        [Summary("mod_url", "The link to the mod.")] string modLink)
+    {
+        Nominee? nominee = database.GetNomineeDataIfNominated(user.Id);
+        
+        if (nominee == null)
+        {
+            await RespondAsync($"User {user.Username} is not nominated.", ephemeral: true);
+            return;
+        }
+
+        if (database.AddOrReplaceNomineeMod(user.Id, new Mod(modName, modLink)))
+        {
+            await RespondAsync($"Added mod {modName} to nominee {user.Username}.", ephemeral: true);
+        }
+        else
+        {
+            await RespondAsync($"Couldn't add {modName} to nominee {user.Username}.", ephemeral: true);
+        }
+    }
+}
