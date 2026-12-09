@@ -3,7 +3,7 @@ using dotenv.net;
 using dotenv.net.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
+using MOTY_DiscordBot.Discord;
 
 internal static class Program
 {
@@ -20,8 +20,8 @@ internal static class Program
                 });
             })
             .ConfigureServices((context, services) => { services
-                .Configure<EnvConfig>(context.Configuration.GetSection(nameof(EnvConfig)))
-                .AddHostedService<test>();
+                .Configure<DiscordConfig>(context.Configuration.GetSection(nameof(DiscordConfig)))
+                .AddHostedService<DiscordBotService>();
             })
             .Build();
 
@@ -29,19 +29,8 @@ internal static class Program
     }
 }
 
-public sealed class EnvConfig
+public sealed class DiscordConfig
 {
-    public required string myvar { get; init; }
-}
-
-internal sealed class test(IOptions<EnvConfig> config) : BackgroundService
-{
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
-    {
-        while (!stoppingToken.IsCancellationRequested)
-        {
-            Console.WriteLine($"Test value: {config.Value.myvar}");
-            await Task.Delay(1000, stoppingToken);
-        }
-    }
+    public required string Token { get; init; }
+    public required ulong GuildId { get; init; }
 }
