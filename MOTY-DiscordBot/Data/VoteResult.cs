@@ -1,4 +1,4 @@
-namespace MOTY_DiscordBot;
+namespace MOTY_DiscordBot.Data;
 
 public enum VoteResult
 {

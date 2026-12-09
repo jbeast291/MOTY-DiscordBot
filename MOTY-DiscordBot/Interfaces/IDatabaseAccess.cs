@@ -1,4 +1,4 @@
-using MOTY_DiscordBot.Records;
+using MOTY_DiscordBot.Data;
 
 namespace MOTY_DiscordBot.Interfaces;
 
