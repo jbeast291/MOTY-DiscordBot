@@ -17,12 +17,14 @@ public class CreateEmbedsCommand(IDatabaseAccess database) : InteractionModuleBa
             var user = await Context.Client.GetUserAsync(nominee.UserId);
             var userName = user.GlobalName;
             
+            // TODO: Add mod names, team names, profile picture, and more to embed
             var embed = new EmbedBuilder()
                 .WithTitle(userName)
                 .WithDescription("PLACEHOLDER.")
                 .WithColor(Color.Teal)
                 .Build();
 
+            // TODO: these buttons are a bit too large 
             var components = new ComponentBuilder()
                 .WithButton("Vote first choice 🥇", style: ButtonStyle.Success, customId: $"vote1st:{nominee.UserId}")
                 .WithButton("Vote second choice 🥈", style: ButtonStyle.Primary, customId: $"vote2nd:{nominee.UserId}")
@@ -41,6 +43,7 @@ public class CreateEmbedsCommand(IDatabaseAccess database) : InteractionModuleBa
         });
     }
     
+    // TODO: Give feedback on if you changed an existing vote, and remind user on their current votes
     [ComponentInteraction("vote1st:*")]
     public async Task Vote1stAsync(string userId)
     {
