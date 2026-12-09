@@ -50,37 +50,37 @@ public class DatabaseConnector : BackgroundService, IAdminDatabaseAccess, IVotin
         await using var reader = await sqlCommand.ExecuteReaderAsync(stoppingToken);
     }
 
-    public void AddNominee(ulong userId)
+    public bool AddNominee(ulong userId)
     {
         throw new NotImplementedException();
     }
 
-    public void RemoveNominee(ulong userId)
+    public bool RemoveNominee(ulong userId)
     {
         throw new NotImplementedException();
     }
 
-    public void SetNomineeMods(ulong userId, string[] mods)
+    public bool SetNomineeMods(ulong userId, string[] mods)
     {
         throw new NotImplementedException();
     }
 
-    public void SetNomineeTeams(ulong userId, string[] teams)
+    public bool SetNomineeTeams(ulong userId, string[] teams)
     {
         throw new NotImplementedException();
     }
 
-    public Nominee[] ReadAllNominees()
+    public IReadOnlyCollection<Nominee> ReadAllNominees()
     {
         throw new NotImplementedException();
     }
 
-    public Nominee FetchNomineeData(ulong userId)
+    public Nominee? FetchNomineeData(ulong userId)
     {
         throw new NotImplementedException();
     }
 
-    public Ballot[] ReadAllBallots()
+    public IReadOnlyCollection<Ballot> ReadAllBallots()
     {
         throw new NotImplementedException();
     }
@@ -100,7 +100,7 @@ public class DatabaseConnector : BackgroundService, IAdminDatabaseAccess, IVotin
         throw new NotImplementedException();
     }
 
-    public Ballot GetBallot(ulong userId)
+    public Ballot? GetBallot(ulong userId)
     {
         throw new NotImplementedException();
     }
