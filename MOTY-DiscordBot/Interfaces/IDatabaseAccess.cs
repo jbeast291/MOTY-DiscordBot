@@ -9,6 +9,7 @@ public interface IAdminDatabaseAccess
     void RemoveNominee(ulong userId);
     void SetNomineeTeams(ulong userId, string[] teams);
     Nominee[] ReadAllNominees();
+    Nominee FetchNomineeData(ulong userId);
     void CreateAllEmbeds();
     Ballot[] ReadAllBallots();
 }
