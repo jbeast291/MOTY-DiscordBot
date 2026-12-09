@@ -6,7 +6,7 @@ using MySqlConnector;
 
 namespace MOTY_DiscordBot.Database;
 
-public class DatabaseConnector : BackgroundService, IAdminDatabaseAccess, IVotingControls
+public class DatabaseConnector : BackgroundService, IDatabaseAccess
 {
     private string _connString;
 
@@ -49,6 +49,8 @@ public class DatabaseConnector : BackgroundService, IAdminDatabaseAccess, IVotin
         await using var sqlCommand = new MySqlCommand(command, conn);
         await using var reader = await sqlCommand.ExecuteReaderAsync(stoppingToken);
     }
+
+    public string DatabaseName => "Primary Database";
 
     public bool AddNominee(ulong userId)
     {

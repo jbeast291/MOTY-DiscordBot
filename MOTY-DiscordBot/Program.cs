@@ -25,8 +25,7 @@ internal static class Program
                 });
             })
             .ConfigureServices((context, services) => { services
-                .AddSingleton<IAdminDatabaseAccess>(testDatabase)
-                .AddSingleton<IVotingControls>(testDatabase)
+                .AddSingleton<IDatabaseAccess>(testDatabase)
                 .Configure<DiscordConfig>(context.Configuration.GetSection(nameof(DiscordConfig)))
                 .Configure<DatabaseConfig>(context.Configuration.GetSection(nameof(DatabaseConfig)))
                 .AddHostedService<DiscordBotService>()
