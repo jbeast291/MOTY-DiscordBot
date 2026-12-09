@@ -48,17 +48,17 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         throw new NotImplementedException();
     }
 
-    public Task<bool> SetNomineeMods(ulong nomineeId, Mod[] mods)
+    public Task<bool> ClearNomineeMods(ulong nomineeId)
     {
         throw new NotImplementedException();
     }
 
-    public Task<bool> AddOrReplaceNomineeMod(ulong nomineeId, Mod mod)
+    public Task<bool> AddOrReplaceNomineeMod(ulong nomineeId, string modId, ModData modData)
     {
         throw new NotImplementedException();
     }
 
-    public Task<bool> RemoveNomineeMod(ulong nomineeId, Mod mod)
+    public Task<bool> RemoveNomineeMod(ulong nomineeId, string modId)
     {
         throw new NotImplementedException();
     }

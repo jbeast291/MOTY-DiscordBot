@@ -14,6 +14,12 @@ public class AddNomineeModCommand(IDatabaseAccess database) : InteractionModuleB
         [Summary("mod_name", "The name of the mod.")] string modName,
         [Summary("mod_url", "The link to the mod.")] string modLink)
     {
+        if (!ModUtils.TryParseNexusModId(modLink, out var modId))
+        {
+            await RespondAsync("This link looks invalid. Could not parse mod ID.");
+            return;
+        }
+        
         Nominee? nominee = await database.GetNomineeDataIfNominated(user.Id);
         
         if (nominee == null)
@@ -21,8 +27,8 @@ public class AddNomineeModCommand(IDatabaseAccess database) : InteractionModuleB
             await RespondAsync($"User {user.Username} is not nominated.", ephemeral: true);
             return;
         }
-
-        if (await database.AddOrReplaceNomineeMod(user.Id, new Mod(modName, modLink)))
+        
+        if (await database.AddOrReplaceNomineeMod(user.Id, modId, new ModData(modName, modLink)))
         {
             await RespondAsync($"Added mod {modName} to nominee {user.Username}.", ephemeral: true);
         }

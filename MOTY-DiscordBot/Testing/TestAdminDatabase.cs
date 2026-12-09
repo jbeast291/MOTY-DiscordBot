@@ -17,7 +17,7 @@ public class TestDatabase : IDatabaseAccess
 
     public async Task<bool> AddNominee(ulong userId)
     {
-        return _nominees.TryAdd(userId, new Nominee(userId, null, new List<Mod>(), new List<string>(), 0));
+        return _nominees.TryAdd(userId, new Nominee(userId, null, new Dictionary<string, ModData>(), new List<string>(), 0));
     }
 
     public async Task<bool> RemoveNominee(ulong userId)
@@ -25,47 +25,44 @@ public class TestDatabase : IDatabaseAccess
         return _nominees.Remove(userId);
     }
 
-    public async Task<bool> SetNomineeMods(ulong nomineeId, Mod[] mods)
+    public async Task<bool> ClearNomineeMods(ulong nomineeId)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
             return false;
         }
 
-        _nominees[nomineeId] = nominee with { Mods = mods };
-        return true;
+        bool hadAny = nominee.Mods.Count > 0;
+        _nominees[nomineeId] = nominee with { Mods = new Dictionary<string, ModData>()};
+        return hadAny;
     }
 
-    public async Task<bool> AddOrReplaceNomineeMod(ulong nomineeId, Mod mod)
+    public async Task<bool> AddOrReplaceNomineeMod(ulong nomineeId, string modId, ModData modData)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
             return false;
         }
 
-        var mods = new List<Mod>(nominee.Mods);
-
-        int existingIndex = mods.FindIndex(m => m.Name == mod.Name || m.Url == mod.Url);
-        if (existingIndex >= 0)
-        {
-            mods[existingIndex] = mod;
-            _nominees[nomineeId] = nominee with { Mods = mods };
-            return true;
-        }
+        var mods = new Dictionary<string, ModData>(nominee.Mods);
+        mods[modId] = modData;
+        _nominees[nomineeId] = nominee with { Mods = mods }; 
         
-        mods.Add(mod);
-        _nominees[nomineeId] = nominee with { Mods = mods };
         return true;
     }
 
-    public async Task<bool> RemoveNomineeMod(ulong nomineeId, Mod mod)
+    public async Task<bool> RemoveNomineeMod(ulong nomineeId, string modId)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
             return false;
         }
 
-        return nominee.Mods.Remove(mod);
+        var mods = new Dictionary<string, ModData>(nominee.Mods);
+        var result = mods.Remove(modId);
+        _nominees[nomineeId] = nominee with { Mods = mods }; 
+        
+        return result;
     }
 
     public async Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams)

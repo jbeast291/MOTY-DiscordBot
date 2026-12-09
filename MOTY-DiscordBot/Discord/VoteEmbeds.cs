@@ -58,8 +58,8 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
         sb.AppendLine(")");
         sb.AppendLine();
 
-        var modsArray = nominee.Mods.ToArray();
-        var teamsArray = nominee.Mods.ToArray();
+        var modsArray = nominee.Mods.Values.ToArray();
+        var teamsArray = nominee.Mods.Values.ToArray();
 
         if (modsArray.IsNullOrEmpty() && teamsArray.IsNullOrEmpty())
         {
