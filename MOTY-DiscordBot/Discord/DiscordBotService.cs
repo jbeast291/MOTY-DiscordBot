@@ -11,14 +11,14 @@ namespace MOTY_DiscordBot.Discord;
 public class DiscordBotService : BackgroundService
 {
     private readonly IServiceProvider _services;
-    private readonly DiscordConfig _options;
+    private readonly DiscordConfig _config;
     private readonly DiscordSocketClient _client;
     private readonly InteractionService _interactions;
 
     public DiscordBotService(IOptions<DiscordConfig> options, IServiceProvider services)
     {
         _services = services;
-        _options = options.Value;
+        _config = options.Value;
 
         _client = new DiscordSocketClient(new DiscordSocketConfig {
             GatewayIntents = GatewayIntents.Guilds
@@ -34,10 +34,10 @@ public class DiscordBotService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (string.IsNullOrWhiteSpace(_options.Token))
+        if (string.IsNullOrWhiteSpace(_config.Token))
             throw new InvalidOperationException("Discord bot token is missing.");
 
-        await _client.LoginAsync(TokenType.Bot, _options.Token);
+        await _client.LoginAsync(TokenType.Bot, _config.Token);
         await _client.StartAsync();
 
         try {
@@ -61,10 +61,10 @@ public class DiscordBotService : BackgroundService
             scope.ServiceProvider
         );
 
-        if (_options.GuildId != 0)
+        if (_config.GuildId != 0)
         {
-            await _interactions.RegisterCommandsToGuildAsync(_options.GuildId, true);
-            Console.WriteLine($"Discord slash commands registered to guild {_options.GuildId}");
+            await _interactions.RegisterCommandsToGuildAsync(_config.GuildId, true);
+            Console.WriteLine($"Discord slash commands registered to guild {_config.GuildId}");
         }
         else
         {

@@ -3,6 +3,7 @@ using dotenv.net;
 using dotenv.net.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using MOTY_DiscordBot.Database;
 using MOTY_DiscordBot.Discord;
 using MOTY_DiscordBot.Interfaces;
 using MOTY_DiscordBot.Testing;
@@ -27,7 +28,9 @@ internal static class Program
                 .AddSingleton<IAdminDatabaseAccess>(testDatabase)
                 .AddSingleton<IVotingControls>(testDatabase)
                 .Configure<DiscordConfig>(context.Configuration.GetSection(nameof(DiscordConfig)))
-                .AddHostedService<DiscordBotService>();
+                .Configure<DatabaseConfig>(context.Configuration.GetSection(nameof(DatabaseConfig)))
+                .AddHostedService<DiscordBotService>()
+                .AddHostedService<DatabaseConnector>();
             })
             .Build();
 
@@ -39,4 +42,13 @@ public sealed class DiscordConfig
 {
     public required string Token { get; init; }
     public required ulong GuildId { get; init; }
+}
+
+public sealed class DatabaseConfig
+{
+    public required string Host { get; init; }
+    public required string Port { get; init; }
+    public required string Database { get; init; }
+    public required string User { get; init; }
+    public required string Password { get; init; }
 }
