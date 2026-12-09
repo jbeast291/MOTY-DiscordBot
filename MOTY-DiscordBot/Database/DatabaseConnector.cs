@@ -38,47 +38,47 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
 
     public string DatabaseName => "Primary Database";
     
-    public bool AddNominee(ulong userId)
+    public Task<bool> AddNominee(ulong userId)
     {
         throw new NotImplementedException();
     }
 
-    public bool RemoveNominee(ulong userId)
+    public Task<bool> RemoveNominee(ulong userId)
     {
         throw new NotImplementedException();
     }
 
-    public bool SetNomineeMods(ulong nomineeId, Mod[] mods)
+    public Task<bool> SetNomineeMods(ulong nomineeId, Mod[] mods)
     {
         throw new NotImplementedException();
     }
 
-    public bool AddOrReplaceNomineeMod(ulong nomineeId, Mod mod)
+    public Task<bool> AddOrReplaceNomineeMod(ulong nomineeId, Mod mod)
     {
         throw new NotImplementedException();
     }
 
-    public bool RemoveNomineeMod(ulong nomineeId, Mod mod)
+    public Task<bool> RemoveNomineeMod(ulong nomineeId, Mod mod)
     {
         throw new NotImplementedException();
     }
 
-    public bool SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams)
+    public Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams)
     {
         throw new NotImplementedException();
     }
 
-    public IReadOnlyCollection<Nominee> ReadAllNominees()
+    public Task<IReadOnlyCollection<Nominee>> ReadAllNominees()
     {
         throw new NotImplementedException();
     }
 
-    public Nominee? GetNomineeDataIfNominated(ulong userId)
+    public Task<Nominee?> GetNomineeDataIfNominated(ulong userId)
     {
         throw new NotImplementedException();
     }
 
-    public IReadOnlyCollection<Ballot> ReadAllBallots()
+    public Task<IReadOnlyCollection<Ballot>> ReadAllBallots()
     {
         throw new NotImplementedException();
     }

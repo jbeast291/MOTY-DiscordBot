@@ -18,7 +18,7 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
     {
         await DeferAsync(ephemeral: true);
 
-        foreach (var nominee in database.ReadAllNominees())
+        foreach (var nominee in await database.ReadAllNominees())
         {
             var nomineeUser = await Context.Client.GetUserAsync(nominee.UserId);
 

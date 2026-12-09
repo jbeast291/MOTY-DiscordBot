@@ -20,7 +20,7 @@ public class RemoveNomineeModCommand(IDatabaseAccess database) : InteractionModu
             return;
         }
         
-        Nominee? nominee = database.GetNomineeDataIfNominated(user.Id);
+        Nominee? nominee = await database.GetNomineeDataIfNominated(user.Id);
         
         if (nominee == null)
         {
@@ -28,7 +28,7 @@ public class RemoveNomineeModCommand(IDatabaseAccess database) : InteractionModu
             return;
         }
 
-        if (database.RemoveNomineeMod(user.Id, new Mod(modName ?? string.Empty, modLink ?? string.Empty)))
+        if (await database.RemoveNomineeMod(user.Id, new Mod(modName ?? string.Empty, modLink ?? string.Empty)))
         {
             await RespondAsync($"Removed mod from nominee {user.Username}.", ephemeral: true);
         }

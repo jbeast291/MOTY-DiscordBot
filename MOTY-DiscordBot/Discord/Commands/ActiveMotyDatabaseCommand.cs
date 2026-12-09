@@ -9,13 +9,14 @@ public class ActiveMotyDatabaseCommand(IDatabaseAccess database) : InteractionMo
     [SlashCommand("check_active_moty_database", "Checks the active MOTY database.")]
     public async Task RunCommand()
     {
-        await RespondAsync(BuildResponse(), ephemeral: false);
+        var response = await BuildResponse();
+        await RespondAsync(response, ephemeral: false);
     }
 
-    private string BuildResponse()
+    private async Task<string> BuildResponse()
     {
-        var nominees = database.ReadAllNominees();
-        var ballots = database.ReadAllBallots();
+        var nominees = await database.ReadAllNominees();
+        var ballots = await database.ReadAllBallots();
         return $"""
                 **Current database name**: {database.DatabaseName}
                 **Registered nominees**: {nominees.Count}

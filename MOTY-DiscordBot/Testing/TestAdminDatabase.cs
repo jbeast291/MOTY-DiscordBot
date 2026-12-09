@@ -1,4 +1,3 @@
-using System.Reflection.Metadata;
 using MOTY_DiscordBot.Data;
 using MOTY_DiscordBot.Interfaces;
 
@@ -16,17 +15,17 @@ public class TestDatabase : IDatabaseAccess
 
     public string DatabaseName => "TestDatabase";
 
-    public bool AddNominee(ulong userId)
+    public async Task<bool> AddNominee(ulong userId)
     {
         return _nominees.TryAdd(userId, new Nominee(userId, null, new List<Mod>(), new List<string>(), 0));
     }
 
-    public bool RemoveNominee(ulong userId)
+    public async Task<bool> RemoveNominee(ulong userId)
     {
         return _nominees.Remove(userId);
     }
 
-    public bool SetNomineeMods(ulong nomineeId, Mod[] mods)
+    public async Task<bool> SetNomineeMods(ulong nomineeId, Mod[] mods)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
@@ -37,7 +36,7 @@ public class TestDatabase : IDatabaseAccess
         return true;
     }
 
-    public bool AddOrReplaceNomineeMod(ulong nomineeId, Mod mod)
+    public async Task<bool> AddOrReplaceNomineeMod(ulong nomineeId, Mod mod)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
@@ -59,7 +58,7 @@ public class TestDatabase : IDatabaseAccess
         return true;
     }
 
-    public bool RemoveNomineeMod(ulong nomineeId, Mod mod)
+    public async Task<bool> RemoveNomineeMod(ulong nomineeId, Mod mod)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
@@ -69,7 +68,7 @@ public class TestDatabase : IDatabaseAccess
         return nominee.Mods.Remove(mod);
     }
 
-    public bool SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams)
+    public async Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
@@ -80,17 +79,17 @@ public class TestDatabase : IDatabaseAccess
         return true;
     }
 
-    public IReadOnlyCollection<Nominee> ReadAllNominees()
+    public async Task<IReadOnlyCollection<Nominee>> ReadAllNominees()
     {
         return _nominees.Values;
     }
 
-    public Nominee? GetNomineeDataIfNominated(ulong userId)
+    public async Task<Nominee?> GetNomineeDataIfNominated(ulong userId)
     {
         return _nominees.GetValueOrDefault(userId);
     }
 
-    public IReadOnlyCollection<Ballot> ReadAllBallots()
+    public async Task<IReadOnlyCollection<Ballot>> ReadAllBallots()
     {
         return _ballots.Values;
     }
@@ -149,14 +148,14 @@ public class TestDatabase : IDatabaseAccess
         return Task.FromResult(VoteResult.VotedSuccessfully);
     }
 
-    public Task<VoteResult> CastThirdChoiceVote(ulong voter, ulong nominee)
+    public async Task<VoteResult> CastThirdChoiceVote(ulong voter, ulong nominee)
     {
         if (!IsVotingPeriodOngoing())
         {
-            return Task.FromResult(VoteResult.VotingPeriodOver);
+            return VoteResult.VotingPeriodOver;
         }
         
-        if (!_nominees.ContainsKey(nominee)) return Task.FromResult(VoteResult.NotNominated);
+        if (!_nominees.ContainsKey(nominee)) return VoteResult.NotNominated;
         
         if (_ballots.TryGetValue(voter, out Ballot? ballot))
         {
@@ -165,19 +164,19 @@ public class TestDatabase : IDatabaseAccess
             
             if (changed)
             {
-                return Task.FromResult(VoteResult.ChangedVote);
+                return VoteResult.ChangedVote;
             }
             
             _ballots[voter] = ballot with { ThirdChoice = nominee };
-            return Task.FromResult(VoteResult.VotedSuccessfully);
+            return VoteResult.VotedSuccessfully;
         }
         
         _ballots.Add(voter, new Ballot(voter, 0, 0, nominee));
-        return Task.FromResult(VoteResult.VotedSuccessfully);
+        return VoteResult.VotedSuccessfully;
     }
 
-    public Task<Ballot?> GetBallot(ulong userId)
+    public async Task<Ballot?> GetBallot(ulong userId)
     {
-        return Task.FromResult(_ballots.GetValueOrDefault(userId));
+        return _ballots.GetValueOrDefault(userId);
     }
 }

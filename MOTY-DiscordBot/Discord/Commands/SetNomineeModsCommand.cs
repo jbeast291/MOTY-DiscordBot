@@ -14,15 +14,11 @@ public class SetNomineeModsCommand(IDatabaseAccess database) : InteractionModule
         [Summary("mod", "The names of the mods, separated by commas.")] string modNames)
     {
         Mod[] mods = modNames.Split(',').Select(m => new Mod(m.Trim(), null)).ToArray();
+        
+        var existingNomineeData = await database.GetNomineeDataIfNominated(user.Id);
+        bool userHasSetModsAlready = existingNomineeData?.Mods.Any() ?? false;
 
-        bool userHasSetModsAlready = false;
-        foreach (var mod in database.GetNomineeDataIfNominated(user.Id)?.Mods)
-        {
-            userHasSetModsAlready = true;
-            break;
-        }
-
-        if (database.SetNomineeMods(user.Id, mods))
+        if (await database.SetNomineeMods(user.Id, mods))
         {
             string messageText = $"Set {mods.Length} mod(s) for nominee {user.GlobalName}.";
             if (userHasSetModsAlready) messageText += " Overwrote all previously set mods.";
