@@ -11,15 +11,8 @@ public class RemoveNomineeModCommand(IDatabaseAccess database) : InteractionModu
     [SlashCommand("remove_nominee_mod", "Removes a mod from a nominee's contributions.")]
     public async Task RunCommand(
         [Summary("user", "The nominee.")] IUser user,
-        [Summary("mod_name", "The name of the mod to remove.")] string? modName = null,
-        [Summary("mod_url", "The link to the mod to remove.")] string? modLink = null)
+        [Summary("mod_id", "The ID of the mod. Format: 'platform:game_name:nexus_id'. Example: 'nexus:subnautica:1820'")] string modId)
     {
-        if (string.IsNullOrEmpty(modName) && string.IsNullOrEmpty(modLink))
-        {
-            await RespondAsync("Invalid arguments. You must specify at least a mod name or mod link.");
-            return;
-        }
-        
         Nominee? nominee = await database.GetNomineeDataIfNominated(user.Id);
         
         if (nominee == null)
@@ -28,7 +21,7 @@ public class RemoveNomineeModCommand(IDatabaseAccess database) : InteractionModu
             return;
         }
 
-        if (await database.RemoveNomineeMod(user.Id, new Mod(modName ?? string.Empty, modLink ?? string.Empty)))
+        if (await database.RemoveNomineeMod(user.Id, modId))
         {
             await RespondAsync($"Removed mod from nominee {user.Username}.", ephemeral: true);
         }
