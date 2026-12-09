@@ -1,7 +1,14 @@
 ﻿services:
-  moty-discordbot:
-    image: moty-discordbot
-    build:
-      context: .
-      dockerfile: MOTY-DiscordBot/Dockerfile
-
+  #moty-discordbot:
+  #  image: moty-discordbot
+  #  build:
+  #    context: .
+  #    dockerfile: MOTY-DiscordBot/Dockerfile
+  db:
+    image: mariadb
+    restart: always
+    ports:
+     - 3306:3306
+    environment:
+      MARIADB_DATABASE: moty26
+      MARIADB_ROOT_PASSWORD: gary
