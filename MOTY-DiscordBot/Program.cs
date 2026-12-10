@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Hosting;
 using MOTY_DiscordBot.Database;
 using MOTY_DiscordBot.Discord;
+using MOTY_DiscordBot.Extraction;
 using MOTY_DiscordBot.Interfaces;
 
 internal static class Program
@@ -14,6 +15,7 @@ internal static class Program
                 .Configure<DiscordConfig>(context.Configuration.GetSection(nameof(DiscordConfig)))
                 .Configure<DatabaseConfig>(context.Configuration.GetSection(nameof(DatabaseConfig)))
                 .AddSingleton<DatabaseConnector>()
+                .AddSingleton<GameModDataExtractor>()
                 .AddSingleton<IDatabaseAccess>(sp => sp.GetRequiredService<DatabaseConnector>())
                 .AddHostedService(sp => sp.GetRequiredService<DatabaseConnector>())
                 .AddHostedService<DiscordBotService>();
