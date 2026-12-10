@@ -1,6 +1,5 @@
 using Discord;
 using Discord.Interactions;
-using MOTY_DiscordBot.Data;
 using MOTY_DiscordBot.Interfaces;
 
 namespace MOTY_DiscordBot.Discord.Commands;
@@ -14,22 +13,19 @@ public class AddNomineeModCommand(IDatabaseAccess database) : InteractionModuleB
         [Summary("mod_name", "The name of the mod.")] string modName,
         [Summary("mod_url", "The link to the mod.")] string modLink,
         [Summary("is_team_project", "If true, the mod is listed as a team project.")] bool isTeamProject = false
-        )
-    {
+    ) {
         if (!ModUtils.TryParseNexusModId(modLink, out var modId))
         {
             await RespondAsync("This link looks invalid. Could not parse mod ID.");
             return;
         }
-        
-        Nominee? nominee = await database.GetNomineeDataIfNominated(user.Id);
-        
-        if (nominee == null)
+
+        if (!(await database.IsNominee(user.Id)))
         {
             await RespondAsync($"User {user.Username} is not nominated.", ephemeral: true);
             return;
         }
-        
+        await database.AddOrSetModData(modId, new(modName, modLink, isTeamProject));
         if (await database.AddModToNominee(user.Id, modId))
         {
             await RespondAsync($"Added mod {modName} to nominee {user.Username}.", ephemeral: true);

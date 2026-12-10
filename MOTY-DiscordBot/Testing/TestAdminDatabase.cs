@@ -15,6 +15,11 @@ public class TestDatabase : IDatabaseAccess
 
     public string DatabaseName => "TestDatabase";
 
+    public Task<bool> IsNominee(ulong userId)
+    {
+        throw new NotImplementedException();
+    }
+
     public async Task<bool> AddNominee(ulong userId)
     {
         return _nominees.TryAdd(userId, new Nominee(userId, null, new Dictionary<string, ModData>(), new List<string>(), 0));

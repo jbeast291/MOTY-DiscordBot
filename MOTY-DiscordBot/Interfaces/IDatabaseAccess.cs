@@ -5,6 +5,7 @@ namespace MOTY_DiscordBot.Interfaces;
 public interface IDatabaseAccess
 {
     string DatabaseName { get; }
+    Task<bool> IsNominee(ulong userId);
     Task<bool> AddNominee(ulong userId);
     Task<bool> RemoveNominee(ulong userId);
     Task<bool> ClearModsFromNominee(ulong nomineeId);

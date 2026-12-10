@@ -12,11 +12,13 @@ public class RemoveNomineeCommand(IDatabaseAccess database) : InteractionModuleB
         [Summary("user", "The nominee.")] IUser user,
         [Summary("are_you_sure", "Are you sure?")] bool areYouSure)
     {
-        if (!areYouSure)
+        if (!areYouSure) 
+        {
             await RespondAsync("Canceling action.");
+        }
         else
         {
-            database.RemoveNominee(user.Id);
+            await database.RemoveNominee(user.Id);
             await RespondAsync($"Nominee {user.Mention} has been removed.", ephemeral: false);
         }
     }

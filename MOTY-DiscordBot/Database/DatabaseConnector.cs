@@ -20,18 +20,8 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
                       $"Password={_config.Password};";
     }
 
-    public async Task StartAsync(CancellationToken stoppingToken)
-    {
+    public async Task StartAsync(CancellationToken stoppingToken) {
         await DatabaseSetup.InitializeDatabase(cmd => ExecuteCommand(cmd));
-        await AddNominee(709094924691439637);
-        await AddOrSetModData("someid", new ModData("Terrain Patcher", "tp.jbeast.cloud", true));
-        await AddOrSetModData("someid2", new ModData("Terrain Patcher 2", "tp2.jbeast.cloud", true));
-        await AddModToNominee(709094924691439637, "someid");
-        await AddModToNominee(709094924691439637, "someid2");
-        await SetNomineeTeams(709094924691439637, ["TRP", "BTW", "COTV"]);
-        await GetNomineeDataIfNominated(709094924691439637);
-        await ReadAllNominees();
-        //Console.WriteLine(await RemoveNominee(709094924691439637));
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
@@ -107,11 +97,14 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         );
 
     public async Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams) {
+        bool isNominated = await IsNominee(nomineeId);
+        
         if (teams.Count == 0) {
-            return await ExecuteCommandCheckModified(
+            await ExecuteCommand(
                 "DELETE FROM userTeams WHERE nomineeDiscordID = @id;",
                 [new("@id", nomineeId)]
             );
+            return isNominated;
         }
 
         List<MySqlParameter> parameters = new(teams.Count + 1);
@@ -129,7 +122,7 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         string allowedNames = string.Join(", ", teamPlaceholders);
 
         parameters.Add(new("@id", nomineeId));
-        return await ExecuteCommandCheckModified(
+        await ExecuteCommand(
             $"""
              INSERT IGNORE INTO userTeams (nomineeDiscordID, teamName)
              VALUES
@@ -139,6 +132,7 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
              """,
             parameters
         );
+        return isNominated;
     }
 
     public async Task AddOrSetModData(string modId, ModData data)
@@ -182,21 +176,21 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
     }
 
     public async Task<Nominee?> GetNomineeDataIfNominated(ulong userId) {
-        if (!(await IsNominated(userId))) return null;
+        if (!(await IsNominee(userId))) return null;
 
         IReadOnlyList<string> teams = await GetNomineeTeams(userId);
         IReadOnlyDictionary<string, ModData> mods = await GetNomineeMods(userId);
         return new Nominee(userId, null, mods, teams, 0);
     }
 
-    private async Task<bool> IsNominated(ulong userId)
+    public async Task<bool> IsNominee(ulong userId)
     {
         bool isNominee = false;
         await ExecuteCommand(
             """
-            SELECT teamName
-            FROM userTeams
-            WHERE nomineeDiscordID = @id;
+            SELECT discordID
+            FROM nominees
+            WHERE discordID = @id;
             """, [ new("@id", userId) ],
             reader => Task.FromResult(isNominee = reader.HasRows)
         );

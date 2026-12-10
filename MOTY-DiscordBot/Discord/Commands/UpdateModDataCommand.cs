@@ -1,4 +1,3 @@
-using Discord;
 using Discord.Interactions;
 using MOTY_DiscordBot.Data;
 using MOTY_DiscordBot.Interfaces;
@@ -13,8 +12,7 @@ public class UpdateModDataCommand(IDatabaseAccess database) : InteractionModuleB
         [Summary("mod_name", "The name of the mod.")] string modName,
         [Summary("mod_url", "The link to the mod.")] string modLink,
         [Summary("is_team_project", "If true, the mod is listed as a team project.")] bool isTeamProject = false
-        )
-    {
+    ) {
         if (!ModUtils.TryParseNexusModId(modLink, out var modId))
         {
             await RespondAsync("This link looks invalid. Could not parse the mod ID.");

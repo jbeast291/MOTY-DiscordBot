@@ -1,6 +1,5 @@
 using Discord;
 using Discord.Interactions;
-using MOTY_DiscordBot.Data;
 using MOTY_DiscordBot.Interfaces;
 
 namespace MOTY_DiscordBot.Discord.Commands;
@@ -13,9 +12,7 @@ public class RemoveNomineeModCommand(IDatabaseAccess database) : InteractionModu
         [Summary("user", "The nominee.")] IUser user,
         [Summary("mod_id", "The ID of the mod. Format: 'platform:game_name:nexus_id'. Example: 'nexus:subnautica:1820'")] string modId)
     {
-        Nominee? nominee = await database.GetNomineeDataIfNominated(user.Id);
-        
-        if (nominee == null)
+        if (await database.IsNominee(user.Id))
         {
             await RespondAsync($"User {user.Username} is not nominated.", ephemeral: true);
             return;
