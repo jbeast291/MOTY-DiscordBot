@@ -51,7 +51,7 @@ public class TestDatabase : IDatabaseAccess
         return true;
     }
 
-    public async Task<bool> RemoveNomineeMod(ulong nomineeId, string modId)
+    public async Task<bool> RemoveModFromNominee(ulong nomineeId, string modId)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {

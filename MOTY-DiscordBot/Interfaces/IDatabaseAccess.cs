@@ -8,8 +8,8 @@ public interface IDatabaseAccess
     Task<bool> AddNominee(ulong userId);
     Task<bool> RemoveNominee(ulong userId);
     Task<bool> ClearNomineeMods(ulong nomineeId);
-    Task<bool> AddOrReplaceNomineeMod(ulong nomineeId, string modId, ModData modData);
-    Task<bool> RemoveNomineeMod(ulong nomineeId, string modId);
+    Task<bool> AddModToNominee(ulong nomineeId, string modId);
+    Task<bool> RemoveModFromNominee(ulong nomineeId, string modId);
     Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams);
     Task AddOrSetModData(string modId, ModData data);
     Task<IReadOnlyCollection<Nominee>> ReadAllNominees();

@@ -10,15 +10,22 @@ public static class DatabaseSetup
                 discordID BIGINT PRIMARY KEY
             );
 
+            CREATE TABLE IF NOT EXISTS mods(
+                modID VARCHAR(64) NOT NULL PRIMARY KEY,
+                modName VARCHAR(255) NOT NULL,
+                modLink VARCHAR(255) NOT NULL,
+                isTeamProject BOOL NOT NULL
+            );
+
             CREATE TABLE IF NOT EXISTS userMods(
                 nomineeDiscordID BIGINT NOT NULL,
                 modID VARCHAR(64) NOT NULL,
-                modName VARCHAR(255) NOT NULL,
-                modLink VARCHAR(255) NOT NULL,
                 PRIMARY KEY (nomineeDiscordID, modID),
-                CONSTRAINT nominees_mods
+                CONSTRAINT nomineeExists
                     FOREIGN KEY (nomineeDiscordID) REFERENCES nominees(discordID)
-                    ON DELETE CASCADE
+                    ON DELETE CASCADE,
+                CONSTRAINT modExists
+                    FOREIGN KEY (modID) REFERENCES mods(modID)
             );
 
             CREATE TABLE IF NOT EXISTS userTeams(

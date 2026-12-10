@@ -23,10 +23,9 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
     public async Task StartAsync(CancellationToken stoppingToken)
     {
         await DatabaseSetup.InitializeDatabase(cmd => ExecuteCommand(cmd));
-        Console.WriteLine(await AddNominee(709094924691439637));
-        Console.WriteLine(await AddOrReplaceNomineeMod(709094924691439637,
-            "awf9-ahwgfa", new ModData("Terrain Patcher", "jbeast.cloud"))
-        );
+        Console.WriteLine();
+        await AddNominee(709094924691439637);
+        await AddModToNominee(709094924691439637, "awf9-ahwgfa");
         //Console.WriteLine(await RemoveNominee(709094924691439637));
     }
 
@@ -49,87 +48,59 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         }
     }
 
+    private async Task<bool> ExecuteCommandWithModifySuccess(
+        string command,
+        MySqlParameter[]? parameters = null
+    ) {
+        bool success = false;
+        await ExecuteCommand(
+            command + "SELECT ROW_COUNT() > 0;",
+            parameters,
+            async reader => {
+                await reader.ReadAsync();
+                success = reader[0].Equals(1);
+            });
+        return success;
+    }
+
     public string DatabaseName => "Primary Database";
 
-    public async Task<bool> AddNominee(ulong userId) {
-        bool success = false;
-        await ExecuteCommand(
-            """
-            INSERT IGNORE INTO nominees (discordID) VALUES (@id);
-            SELECT ROW_COUNT() > 0;
-            """, [
-                new("@id", userId)
-            ],
-            async reader => success = await ResultsOne(reader)
+    public async Task<bool> AddNominee(ulong userId)
+        => await ExecuteCommandWithModifySuccess(
+            "INSERT IGNORE INTO nominees (discordID) VALUES (@id);",
+            [new("@id", userId)]
         );
-        return success;
-    }
 
-    public async Task<bool> RemoveNominee(ulong userId) {
-        bool success = false;
-        await ExecuteCommand(
-            """
-            DELETE FROM nominees WHERE discordID = @id;
-            SELECT ROW_COUNT() > 0;
-            """, [
-                new("@id", userId)
-            ],
-            async reader => success = await ResultsOne(reader)
+    public async Task<bool> RemoveNominee(ulong userId)
+        => await ExecuteCommandWithModifySuccess(
+            "DELETE FROM nominees WHERE discordID = @id;",
+            [new("@id", userId)]
         );
-        return success;
-    }
 
-    private static async Task<bool> ResultsOne(MySqlDataReader reader) {
-        await reader.ReadAsync();
-        return reader[0].Equals(1);
-    }
-
-    public async Task<bool> ClearNomineeMods(ulong nomineeId) {
-        bool success = false;
-        await ExecuteCommand(
-            """
-            DELETE FROM userMods WHERE nomineeDiscordID = @id;
-            SELECT ROW_COUNT() > 0;
-            """, [
-                new("@id", nomineeId),
-            ],
-            async reader => success = await ResultsOne(reader)
+    public async Task<bool> ClearNomineeMods(ulong nomineeId)
+        => await ExecuteCommandWithModifySuccess(
+            "DELETE FROM userMods WHERE nomineeDiscordID = @id;",
+            [new("@id", nomineeId)]
         );
-        return success;
-    }
 
-    public async Task<bool> AddOrReplaceNomineeMod(ulong nomineeId, string modId, ModData modData) {
-        bool success = false;
-        await ExecuteCommand(
+    public async Task<bool> AddModToNominee(ulong nomineeId, string modId)
+        => await ExecuteCommandWithModifySuccess(
             """
-            INSERT IGNORE INTO userMods (nomineeDiscordID, modID, modName, modLink)
-            VALUES (@id, @modID, @modName, @modLink);
-            SELECT ROW_COUNT() > 0;
+            INSERT IGNORE INTO userMods (nomineeDiscordID, modID)
+            VALUES (@id, @modID);
             """, [
                 new("@id", nomineeId),
                 new("@modID", modId),
-                new("@modName", modData.Name),
-                new("@modLink", modData.Url),
-            ],
-            async reader => success = await ResultsOne(reader)
+            ]
         );
-        return success;
-    }
 
-    public async Task<bool> RemoveNomineeMod(ulong nomineeId, string modId) {
-        bool success = false;
-        await ExecuteCommand(
-            """
-            DELETE FROM userMods WHERE nomineeDiscordID = @id AND modID = @modId;
-            SELECT ROW_COUNT() > 0;
-            """, [
+    public async Task<bool> RemoveModFromNominee(ulong nomineeId, string modId)
+        => await ExecuteCommandWithModifySuccess(
+            "DELETE FROM userMods WHERE nomineeDiscordID = @id AND modID = @modId;", [
                 new("@id", nomineeId),
                 new("@modID", modId)
-            ],
-            async reader => success = await ResultsOne(reader)
+            ]
         );
-        return success;
-    }
 
     public Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams)
     {

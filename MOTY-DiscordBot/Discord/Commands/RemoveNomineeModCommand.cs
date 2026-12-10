@@ -21,7 +21,7 @@ public class RemoveNomineeModCommand(IDatabaseAccess database) : InteractionModu
             return;
         }
 
-        if (await database.RemoveNomineeMod(user.Id, modId))
+        if (await database.RemoveModFromNominee(user.Id, modId))
         {
             await RespondAsync($"Removed mod from nominee {user.Username}.", ephemeral: true);
         }
