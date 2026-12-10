@@ -159,13 +159,7 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
             readerCallback: async reader => {
                 while (await reader.ReadAsync()) {
                     ulong userId = reader.GetUInt64("DiscordID");
-                    int nicknameOverrideOrdinal = reader.GetOrdinal("nicknameOverride");
-                    string? nickname;
-                    if (!reader.IsDBNull(nicknameOverrideOrdinal)) {
-                        nickname = reader.GetString("nicknameOverride");
-                    } else {
-                        nickname = null;
-                    }
+                    string? nickname = reader.GetStringNullable("nicknameOverride");
                     IReadOnlyList<string> teams = await GetNomineeTeams(userId);
                     IReadOnlyDictionary<string, ModData> mods = await GetNomineeMods(userId);
                     nominees.Add(new Nominee(userId, nickname, mods, teams, 0));
@@ -177,10 +171,10 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
 
     public async Task<Nominee?> GetNomineeDataIfNominated(ulong userId) {
         if (!(await IsNominee(userId))) return null;
-
         IReadOnlyList<string> teams = await GetNomineeTeams(userId);
         IReadOnlyDictionary<string, ModData> mods = await GetNomineeMods(userId);
-        return new Nominee(userId, null, mods, teams, 0);
+        int totalScore = await GetNomineeScore(userId);
+        return new Nominee(userId, null, mods, teams, totalScore);
     }
 
     public async Task<bool> IsNominee(ulong userId)
@@ -213,7 +207,7 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         );
         return teams;
     }
-    
+
     private async Task<IReadOnlyDictionary<string, ModData>> GetNomineeMods(ulong userId) {
         Dictionary<string, ModData> Mods = new();
         await ExecuteCommand(
@@ -223,9 +217,8 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
                 m.modName,
                 m.modLink,
                 m.isTeamProject
-            FROM userMods as uM
-                JOIN mods as m
-                ON m.modID = uM.modID
+            FROM userMods uM
+                JOIN mods m USING (modID)
             WHERE uM.nomineeDiscordID = @id;
             """, [ new("@id", userId) ],
             async reader => {
@@ -243,33 +236,148 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         return Mods;
     }
 
+    private async Task<int> GetNomineeScore(ulong userId) {
+        int totalScore = 0;
+        await ExecuteCommand(
+            """
+            With ranked_votes as (
+                SELECT
+                    vote,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY voterDiscordID, vote
+                        ORDER BY time DESC
+                    ) AS rowNumber
+                FROM votes
+                WHERE nomineeDiscordID = @id
+            )
+            SELECT
+                SUM(
+                    CASE vote
+                        WHEN 'first'  THEN 3
+                        WHEN 'second' THEN 2
+                        WHEN 'third'  THEN 1
+                    END
+                ) AS totalScore
+            FROM ranked_votes
+            WHERE rowNumber = 1
+            ORDER BY totalScore DESC;
+            """, [ new("@id", userId) ],
+            async reader => {
+                await reader.ReadAsync();
+                totalScore = reader.GetInt32("totalScore");
+            }
+        );
+        return totalScore;
+    }
+
     public async Task<IReadOnlyCollection<Ballot>> ReadAllBallots()
     {
-        return new List<Ballot>();
+        List<Ballot> ballots = new();
+        await ExecuteCommand(
+            """
+            WITH ranked_votes AS (
+                SELECT
+                    voterDiscordID,
+                    nomineeDiscordID,
+                    vote,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY voterDiscordID, vote
+                        ORDER BY time DESC
+                    ) AS rowNumber
+                FROM votes
+            )
+            SELECT
+                voterDiscordID,
+                MAX(CASE WHEN vote = 'first'  THEN nomineeDiscordID END) AS latestFirst,
+                MAX(CASE WHEN vote = 'second' THEN nomineeDiscordID END) AS latestSecond,
+                MAX(CASE WHEN vote = 'third'  THEN nomineeDiscordID END) AS latestThird
+            FROM ranked_votes
+            WHERE rowNumber = 1
+            GROUP BY voterDiscordID;
+            """,
+            readerCallback: async reader => {
+                while (await reader.ReadAsync()) {
+                    ballots.Add(new Ballot(
+                        reader.GetUInt64("voterDiscordID"),
+                        reader.GetUInt64Nullable("latestFirst") ?? 0,
+                        reader.GetUInt64Nullable("latestSecond") ?? 0,
+                        reader.GetUInt64Nullable("latestThird") ?? 0
+                    ));
+                }
+            }
+        );
+        return ballots;
+    }
+
+    // DO NOT CHANGE THESE NAMES WITHOUT UPDATING THE TABLES
+    private enum SQLVoteType {
+        first,
+        second,
+        third
+    }
+
+    private async Task<VoteResult> CastVote(ulong voter, ulong nominee, SQLVoteType type)
+    {
+        //TODO: VoteResult.Changed or whatever
+        if(!IsVotingPeriodOngoing()) return VoteResult.VotingPeriodOver;
+        if(!(await IsNominee(nominee))) return VoteResult.NotNominated;
+        await ExecuteCommand(
+            """
+            INSERT INTO votes (nomineeDiscordID, voterDiscordID, vote)
+            VALUES (@nomineeDiscordID, @voterDiscordID, @voteType);
+            """, [
+                new("@nomineeDiscordID", nominee),
+                new("@voterDiscordID", voter),
+                new("@voteType", type.ToString())
+            ]
+        );
+        return VoteResult.VotedSuccessfully;
     }
 
     public async Task<VoteResult> CastFirstChoiceVote(ulong voter, ulong nominee)
-    {
-        return VoteResult.VotingPeriodOver;
-    }
+        => await CastVote(voter, nominee, SQLVoteType.first);
 
     public async Task<VoteResult> CastSecondChoiceVote(ulong voter, ulong nominee)
-    {
-        return VoteResult.VotingPeriodOver;
-    }
+        => await CastVote(voter, nominee, SQLVoteType.second);
 
     public async Task<VoteResult> CastThirdChoiceVote(ulong voter, ulong nominee)
-    {
-        return VoteResult.VotingPeriodOver;
+        => await CastVote(voter, nominee, SQLVoteType.third);
+
+    public async Task<Ballot?> GetBallot(ulong userId) {
+        Ballot? ballot = null;
+        await ExecuteCommand(
+            """
+            WITH ranked_votes AS (
+                SELECT
+                    nomineeDiscordID,
+                    vote,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY vote
+                        ORDER BY time DESC
+                    ) AS rowNumber
+                FROM votes
+                WHERE voterDiscordID = @id
+            )
+            SELECT
+                MAX(CASE WHEN vote = 'first'  THEN nomineeDiscordID END) AS latestFirst,
+                MAX(CASE WHEN vote = 'second' THEN nomineeDiscordID END) AS latestSecond,
+                MAX(CASE WHEN vote = 'third'  THEN nomineeDiscordID END) AS latestThird
+            FROM ranked_votes
+            WHERE rowNumber = 1;
+            """, [ new("@id", userId) ],
+            async reader => {
+                if(await reader.ReadAsync());
+                ballot = new Ballot(
+                    userId,
+                    reader.GetUInt64Nullable("latestFirst") ?? 0,
+                    reader.GetUInt64Nullable("latestSecond") ?? 0,
+                    reader.GetUInt64Nullable("latestThird") ?? 0
+                );
+            }
+        );
+        return ballot;
     }
 
-    public async Task<Ballot?> GetBallot(ulong userId)
-    {
-        return null;
-    }
-
-    private static bool IsVotingPeriodOngoing()
-    {
-        return DateTime.Now <= new DateTime(2026, 12, 30);
-    }
+    private static bool IsVotingPeriodOngoing() 
+        => DateTime.Now <= new DateTime(2026, 12, 30);
 }
