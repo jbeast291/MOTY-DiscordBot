@@ -1,16 +1,27 @@
 ﻿services:
-  #moty-discordbot:
-  #  image: moty-discordbot
-  #  build:
-  #    context: .
-  #    dockerfile: MOTY-DiscordBot/Dockerfile
-  db:
-    image: mariadb
-    restart: always
-    ports:
-     - 3306:3306
+  moty-discordbot:
+    image: moty-discordbot
+    build:
+      context: .
+      dockerfile: MOTY-DiscordBot/Dockerfile
+    depends_on:
+      database:
+        condition: service_healthy
     environment:
-      MARIADB_DATABASE: moty26
-      MARIADB_ROOT_PASSWORD: gary
-
-#docker compose up
+      DatabaseConfig__Host: database
+      DatabaseConfig__Port: 3306
+    env_file:
+      - .env
+  database:
+    image: mariadb
+    restart: unless-stopped
+    ports:
+     - "3306:3306"
+    environment:
+      MARIADB_DATABASE: ${DatabaseConfig__Database}
+      MARIADB_ROOT_PASSWORD: ${DatabaseConfig__Password}
+    healthcheck:
+      test: [ "CMD", "healthcheck.sh", "--connect", "--innodb_initialized" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10

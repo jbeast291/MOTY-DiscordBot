@@ -1,7 +1,4 @@
-﻿using System.Text;
-using dotenv.net;
-using dotenv.net.Configuration;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MOTY_DiscordBot.Database;
 using MOTY_DiscordBot.Discord;
@@ -13,15 +10,6 @@ internal static class Program
     {
         //var testDatabase = new TestDatabase();
         using IHost host = Host.CreateDefaultBuilder(args)
-            .ConfigureAppConfiguration(config => {
-                DotEnv.Load();
-                config.AddDotNetEnv(options => { options
-                    .WithProbeForEnv()
-                    .WithEncoding(Encoding.UTF8)
-                    .WithTrimValues()
-                    .WithExceptions();
-                });
-            })
             .ConfigureServices((context, services) => { services
                 .Configure<DiscordConfig>(context.Configuration.GetSection(nameof(DiscordConfig)))
                 .Configure<DatabaseConfig>(context.Configuration.GetSection(nameof(DatabaseConfig)))
