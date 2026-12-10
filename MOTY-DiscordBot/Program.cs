@@ -24,12 +24,14 @@ internal static class Program
                     .WithExceptions();
                 });
             })
-            .ConfigureServices((context, services) => { services
-                .AddSingleton<IDatabaseAccess>(testDatabase)
-                .Configure<DiscordConfig>(context.Configuration.GetSection(nameof(DiscordConfig)))
-                .Configure<DatabaseConfig>(context.Configuration.GetSection(nameof(DatabaseConfig)))
-                .AddHostedService<DiscordBotService>()
-                .AddHostedService<DatabaseConnector>();
+            .ConfigureServices((context, services) =>
+            {
+                services
+                    .AddSingleton<IDatabaseAccess>(testDatabase)
+                    .Configure<DiscordConfig>(context.Configuration.GetSection(nameof(DiscordConfig)))
+                    .Configure<DatabaseConfig>(context.Configuration.GetSection(nameof(DatabaseConfig)))
+                    .AddHostedService<DiscordBotService>();
+                //.AddHostedService<DatabaseConnector>();
             })
             .Build();
 

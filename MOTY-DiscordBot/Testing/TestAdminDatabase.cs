@@ -76,6 +76,26 @@ public class TestDatabase : IDatabaseAccess
         return true;
     }
 
+    public async Task AddOrSetModData(string modId, ModData data)
+    {
+        var newNominees = new Dictionary<ulong, Nominee>(_nominees);
+
+        foreach (var nominee in _nominees.Values)
+        {
+            if (!nominee.Mods.ContainsKey(modId))
+                continue;
+
+            var newMods = new Dictionary<string, ModData>(nominee.Mods)
+            {
+                [modId] = data
+            };
+
+            newNominees[nominee.UserId] = nominee with { Mods = newMods };
+        }
+
+        _nominees = newNominees;
+    }
+
     public async Task<IReadOnlyCollection<Nominee>> ReadAllNominees()
     {
         return _nominees.Values;

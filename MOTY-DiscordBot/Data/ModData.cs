@@ -1,3 +1,3 @@
 namespace MOTY_DiscordBot.Data;
 
-public record ModData(string Name, string Url);
+public record ModData(string Name, string Url, bool TeamProject);

@@ -12,7 +12,9 @@ public class AddNomineeModCommand(IDatabaseAccess database) : InteractionModuleB
     public async Task RunCommand(
         [Summary("user", "The nominee.")] IUser user,
         [Summary("mod_name", "The name of the mod.")] string modName,
-        [Summary("mod_url", "The link to the mod.")] string modLink)
+        [Summary("mod_url", "The link to the mod.")] string modLink,
+        [Summary("is_team_project", "If true, the mod is listed as a team project.")] bool isTeamProject = false
+        )
     {
         if (!ModUtils.TryParseNexusModId(modLink, out var modId))
         {
@@ -28,7 +30,7 @@ public class AddNomineeModCommand(IDatabaseAccess database) : InteractionModuleB
             return;
         }
         
-        if (await database.AddOrReplaceNomineeMod(user.Id, modId, new ModData(modName, modLink)))
+        if (await database.AddOrReplaceNomineeMod(user.Id, modId, new ModData(modName, modLink, isTeamProject)))
         {
             await RespondAsync($"Added mod {modName} to nominee {user.Username}.", ephemeral: true);
         }

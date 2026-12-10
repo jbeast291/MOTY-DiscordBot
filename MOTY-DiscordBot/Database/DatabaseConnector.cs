@@ -98,6 +98,11 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         throw new NotImplementedException();
     }
 
+    public Task AddOrSetModData(string modId, ModData data)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task<IReadOnlyCollection<Nominee>> ReadAllNominees()
     {
         throw new NotImplementedException();

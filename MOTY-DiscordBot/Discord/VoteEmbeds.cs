@@ -18,33 +18,47 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
     {
         await DeferAsync(ephemeral: true);
 
-        foreach (var nominee in await database.ReadAllNominees())
+        string text = "Completed.";
+        try
         {
-            var nomineeUser = await Context.Client.GetUserAsync(nominee.UserId);
+            foreach (var nominee in await database.ReadAllNominees())
+            {
+                var nomineeUser = await Context.Client.GetUserAsync(nominee.UserId);
 
-            string name = string.IsNullOrEmpty(nominee.Nickname) ? nomineeUser.GlobalName : nominee.Nickname;
-            string desc = await GetEmbedDescriptionText(nominee, nomineeUser);
+                string name = string.IsNullOrEmpty(nominee.Nickname) ? nomineeUser.GlobalName : nominee.Nickname;
+                string desc = await GetEmbedDescriptionText(nominee, nomineeUser);
 
-            // TODO: Add mod names, team names, profile picture, and more to embed
-            var embed = new EmbedBuilder()
-                .WithTitle($"Vote For {name}")
-                .WithDescription(desc)
-                .WithColor(Color.Teal)
-                .Build();
+                // TODO: Add mod names, team names, profile picture, and more to embed
+                var embed = new EmbedBuilder()
+                    .WithTitle($"Vote For {name}")
+                    .WithDescription(desc)
+                    .WithColor(Color.Teal)
+                    .WithThumbnailUrl(nomineeUser.GetAvatarUrl())
+                    .Build();
 
-            var components = new ComponentBuilder()
-                .WithButton("Vote for 1st 🥇", style: ButtonStyle.Success, customId: $"vote1st:{nominee.UserId}")
-                .WithButton("Vote for 2nd 🥈", style: ButtonStyle.Primary, customId: $"vote2nd:{nominee.UserId}")
-                .WithButton("Vote for 3rd 🥉", style: ButtonStyle.Secondary, customId: $"vote3rd:{nominee.UserId}")
-                .Build();
+                var components = new ComponentBuilder()
+                    .WithButton("Vote for 1st 🥇", style: ButtonStyle.Success, customId: $"vote1st:{nominee.UserId}")
+                    .WithButton("Vote for 2nd 🥈", style: ButtonStyle.Primary, customId: $"vote2nd:{nominee.UserId}")
+                    .WithButton("Vote for 3rd 🥉", style: ButtonStyle.Secondary, customId: $"vote3rd:{nominee.UserId}")
+                    .Build();
 
-            await Context.Channel.SendMessageAsync(
-                embed: embed,
-                components: components
-            );
+                await Context.Channel.SendMessageAsync(
+                    embed: embed,
+                    components: components
+                );
+            }
+
+            text = "Generated embeds";
         }
-
-        await ModifyOriginalResponseAsync(msg => { msg.Content = "Ballot created"; });
+        catch (Exception e)
+        {
+            text = "Exception thrown: " + e.Message;
+            Console.WriteLine(e);
+        }
+        finally
+        {
+            await ModifyOriginalResponseAsync(msg => { msg.Content = text; });
+        }
     }
 
     private async Task<string> GetEmbedDescriptionText(Nominee nominee, IUser nomineeUser)
@@ -59,7 +73,7 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
         sb.AppendLine();
 
         var modsArray = nominee.Mods.Values.ToArray();
-        var teamsArray = nominee.Mods.Values.ToArray();
+        var teamsArray = nominee.Teams.ToArray();
 
         if (modsArray.IsNullOrEmpty() && teamsArray.IsNullOrEmpty())
         {
@@ -73,6 +87,7 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
                 sb.AppendLine("**Active Nexus mods from 2026:**");
                 foreach (var mod in modsArray)
                 {
+                    sb.Append("- ");
                     bool isLink = Uri.IsWellFormedUriString(mod.Url, UriKind.RelativeOrAbsolute);
                     if (isLink)
                     {
@@ -88,6 +103,11 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
                         sb.Append(mod.Name);
                     }
 
+                    if (mod.TeamProject)
+                    {
+                        sb.Append(" (team project)");
+                    }
+
                     sb.AppendLine();
                 }
 
@@ -96,7 +116,12 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
 
             if (!teamsArray.IsNullOrEmpty())
             {
-                sb.AppendLine("**Team**");
+                sb.AppendLine("**Team Membership:**");
+                foreach (var team in teamsArray)
+                {
+                    sb.Append("- ");
+                    sb.AppendLine(team);
+                }
                 sb.AppendLine();
             }
         }
@@ -206,7 +231,7 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
         text += "\n\n## Your Current Selections\n";
 
         //1st
-        text += "**First choice** 🥇 (3 points): ";
+        text += "**1st choice** 🥇 (3 points): ";
         if (hasFirstChoice)
             text += firstChoiceNominee == null ? UnknownUserString : firstChoiceNominee.Mention;
         else
@@ -214,7 +239,7 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
         text += '\n';
         
         // 2nd
-        text += "**Second choice** 🥈 (2 points): ";
+        text += "**2nd choice** 🥈 (2 points): ";
         if (hasSecondChoice)
             text += secondChoiceNominee == null ? UnknownUserString : secondChoiceNominee.Mention;
         else
@@ -222,7 +247,7 @@ public class VoteEmbeds(IDatabaseAccess database) : InteractionModuleBase<Socket
         
         // 3rd
         text += '\n';
-        text += "**Third choice** 🥉 (1 point): ";
+        text += "**3rd choice** 🥉 (1 point): ";
         if (hasThirdChoice)
             text += thirdChoiceNominee == null ? UnknownUserString : thirdChoiceNominee.Mention;
         else
