@@ -6,7 +6,7 @@ using MOTY_DiscordBot.Interfaces;
 
 namespace MOTY_DiscordBot.Discord.Commands;
 
-public class ViewCurrentResultsCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
+public class CurrentScoresCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
 {
     [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
     [SlashCommand("current_scores", "Get a text file of the current scores")]
