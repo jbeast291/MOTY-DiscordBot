@@ -25,7 +25,7 @@ public class TestDatabase : IDatabaseAccess
         return _nominees.Remove(userId);
     }
 
-    public async Task<bool> ClearNomineeMods(ulong nomineeId)
+    public async Task<bool> ClearModsFromNominee(ulong nomineeId)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
@@ -37,7 +37,7 @@ public class TestDatabase : IDatabaseAccess
         return hadAny;
     }
 
-    public async Task<bool> AddOrReplaceNomineeMod(ulong nomineeId, string modId, ModData modData)
+    public async Task<bool> AddModToNominee(ulong nomineeId, string modId)
     {
         if (!_nominees.TryGetValue(nomineeId, out Nominee? nominee))
         {
@@ -45,7 +45,6 @@ public class TestDatabase : IDatabaseAccess
         }
 
         var mods = new Dictionary<string, ModData>(nominee.Mods);
-        mods[modId] = modData;
         _nominees[nomineeId] = nominee with { Mods = mods }; 
         
         return true;

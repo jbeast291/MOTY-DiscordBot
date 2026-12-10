@@ -7,7 +7,7 @@ public interface IDatabaseAccess
     string DatabaseName { get; }
     Task<bool> AddNominee(ulong userId);
     Task<bool> RemoveNominee(ulong userId);
-    Task<bool> ClearNomineeMods(ulong nomineeId);
+    Task<bool> ClearModsFromNominee(ulong nomineeId);
     Task<bool> AddModToNominee(ulong nomineeId, string modId);
     Task<bool> RemoveModFromNominee(ulong nomineeId, string modId);
     Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams);

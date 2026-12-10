@@ -23,9 +23,9 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
     public async Task StartAsync(CancellationToken stoppingToken)
     {
         await DatabaseSetup.InitializeDatabase(cmd => ExecuteCommand(cmd));
-        Console.WriteLine();
         await AddNominee(709094924691439637);
-        await AddModToNominee(709094924691439637, "awf9-ahwgfa");
+        await AddOrSetModData("someid", new ModData("Terrain Patcher", "tp.jbeast.cloud", true));
+        await AddModToNominee(709094924691439637, "someid");
         //Console.WriteLine(await RemoveNominee(709094924691439637));
     }
 
@@ -48,13 +48,13 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         }
     }
 
-    private async Task<bool> ExecuteCommandWithModifySuccess(
+    private async Task<bool> ExecuteCommandCheckSuccess(
         string command,
         MySqlParameter[]? parameters = null
     ) {
         bool success = false;
         await ExecuteCommand(
-            command + "SELECT ROW_COUNT() > 0;",
+            command + "\nSELECT ROW_COUNT() > 0;",
             parameters,
             async reader => {
                 await reader.ReadAsync();
@@ -66,51 +66,73 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
     public string DatabaseName => "Primary Database";
 
     public async Task<bool> AddNominee(ulong userId)
-        => await ExecuteCommandWithModifySuccess(
+        => await ExecuteCommandCheckSuccess(
             "INSERT IGNORE INTO nominees (discordID) VALUES (@id);",
             [new("@id", userId)]
         );
 
     public async Task<bool> RemoveNominee(ulong userId)
-        => await ExecuteCommandWithModifySuccess(
+        => await ExecuteCommandCheckSuccess(
             "DELETE FROM nominees WHERE discordID = @id;",
             [new("@id", userId)]
         );
 
-    public async Task<bool> ClearNomineeMods(ulong nomineeId)
-        => await ExecuteCommandWithModifySuccess(
+    public async Task<bool> ClearModsFromNominee(ulong nomineeId)
+        => await ExecuteCommandCheckSuccess(
             "DELETE FROM userMods WHERE nomineeDiscordID = @id;",
             [new("@id", nomineeId)]
         );
 
     public async Task<bool> AddModToNominee(ulong nomineeId, string modId)
-        => await ExecuteCommandWithModifySuccess(
-            """
-            INSERT IGNORE INTO userMods (nomineeDiscordID, modID)
-            VALUES (@id, @modID);
-            """, [
+        => await ExecuteCommandCheckSuccess(
+            "INSERT IGNORE INTO userMods (nomineeDiscordID, modID)VALUES (@id, @modID);", [
                 new("@id", nomineeId),
                 new("@modID", modId),
             ]
         );
 
     public async Task<bool> RemoveModFromNominee(ulong nomineeId, string modId)
-        => await ExecuteCommandWithModifySuccess(
+        => await ExecuteCommandCheckSuccess(
             "DELETE FROM userMods WHERE nomineeDiscordID = @id AND modID = @modId;", [
                 new("@id", nomineeId),
                 new("@modID", modId)
             ]
         );
 
-    public Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams)
-    {
-        throw new NotImplementedException();
+    public async Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams) {
+        
+        await ExecuteCommandCheckSuccess(
+            """
+            INSERT IGNORE INTO userTeams (nomineeDiscordID, teamName)
+            VALUES
+                (@id, 'Team Alpha'),
+                (@id, 'Team Beta'),
+                (@id, 'Team Gamma');
+            """, 
+            teams.Select(team => new MySqlParameter())
+            [
+                new("@id", nomineeId),
+                new("@modID", modId)
+            ]
+        );
     }
 
-    public Task AddOrSetModData(string modId, ModData data)
-    {
-        throw new NotImplementedException();
-    }
+    public async Task AddOrSetModData(string modId, ModData data)
+        => await ExecuteCommand(
+            """
+            INSERT INTO mods (modID, modName, modLink, isTeamProject)
+            VALUES (@modID, @modName, @modLink, @isTeamProject)
+            ON DUPLICATE KEY UPDATE
+                modName = VALUES(modName),
+                modLink = VALUES(modLink),
+                isTeamProject = VALUES(isTeamProject);
+            """, [
+                new("@modID", modId),
+                new("@modName", data.Name),
+                new("@modLink", data.Url),
+                new("@isTeamProject", data.TeamProject),
+            ]
+        );
 
     public Task<IReadOnlyCollection<Nominee>> ReadAllNominees()
     {

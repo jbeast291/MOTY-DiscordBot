@@ -30,7 +30,7 @@ public class AddNomineeModCommand(IDatabaseAccess database) : InteractionModuleB
             return;
         }
         
-        if (await database.AddModToNominee(user.Id, modId, new ModData(modName, modLink, isTeamProject)))
+        if (await database.AddModToNominee(user.Id, modId))
         {
             await RespondAsync($"Added mod {modName} to nominee {user.Username}.", ephemeral: true);
         }
