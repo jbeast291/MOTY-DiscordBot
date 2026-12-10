@@ -21,4 +21,16 @@
         </Content>
     </ItemGroup>
 
+    <ItemGroup>
+      <Compile Remove="Testing\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <EmbeddedResource Remove="Testing\**" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <None Remove="Testing\**" />
+    </ItemGroup>
+
 </Project>

@@ -15,6 +15,7 @@ public interface IDatabaseAccess
     Task AddOrSetModData(string modId, ModData data);
     Task<IReadOnlyCollection<Nominee>> ReadAllNominees();
     Task<IReadOnlyCollection<Ballot>> ReadAllBallots();
+    Task<IReadOnlyCollection<NomineeScores>> GetAllNomineeScores();
     Task<VoteResult> CastFirstChoiceVote(ulong voter, ulong nominee);
     Task<VoteResult> CastSecondChoiceVote(ulong voter, ulong nominee);
     Task<VoteResult> CastThirdChoiceVote(ulong voter, ulong nominee);
