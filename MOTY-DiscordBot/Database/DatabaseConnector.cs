@@ -25,8 +25,12 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         await DatabaseSetup.InitializeDatabase(cmd => ExecuteCommand(cmd));
         await AddNominee(709094924691439637);
         await AddOrSetModData("someid", new ModData("Terrain Patcher", "tp.jbeast.cloud", true));
+        await AddOrSetModData("someid2", new ModData("Terrain Patcher 2", "tp2.jbeast.cloud", true));
         await AddModToNominee(709094924691439637, "someid");
-        await SetNomineeTeams(709094924691439637, ["TRP", "BTW"]);
+        await AddModToNominee(709094924691439637, "someid2");
+        await SetNomineeTeams(709094924691439637, ["TRP", "BTW", "COTV"]);
+        await GetNomineeDataIfNominated(709094924691439637);
+        await ReadAllNominees();
         //Console.WriteLine(await RemoveNominee(709094924691439637));
     }
 
@@ -51,7 +55,7 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         }
     }
 
-    private async Task<bool> ExecuteCommandCheckSuccess(
+    private async Task<bool> ExecuteCommandCheckModified(
         string command,
         ICollection<MySqlParameter>? parameters = null
     ) {
@@ -69,25 +73,25 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
     public string DatabaseName => "Primary Database";
 
     public async Task<bool> AddNominee(ulong userId)
-        => await ExecuteCommandCheckSuccess(
+        => await ExecuteCommandCheckModified(
             "INSERT IGNORE INTO nominees (discordID) VALUES (@id);",
-            [new("@id", userId)]
+            [ new("@id", userId) ]
         );
 
     public async Task<bool> RemoveNominee(ulong userId)
-        => await ExecuteCommandCheckSuccess(
+        => await ExecuteCommandCheckModified(
             "DELETE FROM nominees WHERE discordID = @id;",
-            [new("@id", userId)]
+            [ new("@id", userId) ]
         );
 
     public async Task<bool> ClearModsFromNominee(ulong nomineeId)
-        => await ExecuteCommandCheckSuccess(
+        => await ExecuteCommandCheckModified(
             "DELETE FROM userMods WHERE nomineeDiscordID = @id;",
-            [new("@id", nomineeId)]
+            [ new("@id", nomineeId) ]
         );
 
     public async Task<bool> AddModToNominee(ulong nomineeId, string modId)
-        => await ExecuteCommandCheckSuccess(
+        => await ExecuteCommandCheckModified(
             "INSERT IGNORE INTO userMods (nomineeDiscordID, modID)VALUES (@id, @modID);", [
                 new("@id", nomineeId),
                 new("@modID", modId),
@@ -95,7 +99,7 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         );
 
     public async Task<bool> RemoveModFromNominee(ulong nomineeId, string modId)
-        => await ExecuteCommandCheckSuccess(
+        => await ExecuteCommandCheckModified(
             "DELETE FROM userMods WHERE nomineeDiscordID = @id AND modID = @modId;", [
                 new("@id", nomineeId),
                 new("@modID", modId)
@@ -104,7 +108,7 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
 
     public async Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams) {
         if (teams.Count == 0) {
-            return await ExecuteCommandCheckSuccess(
+            return await ExecuteCommandCheckModified(
                 "DELETE FROM userTeams WHERE nomineeDiscordID = @id;",
                 [new("@id", nomineeId)]
             );
@@ -125,7 +129,7 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         string allowedNames = string.Join(", ", teamPlaceholders);
 
         parameters.Add(new("@id", nomineeId));
-        return await ExecuteCommandCheckSuccess(
+        return await ExecuteCommandCheckModified(
             $"""
              INSERT IGNORE INTO userTeams (nomineeDiscordID, teamName)
              VALUES
@@ -154,38 +158,124 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
             ]
         );
 
-    public Task<IReadOnlyCollection<Nominee>> ReadAllNominees()
-    {
-        throw new NotImplementedException();
+    public async Task<IReadOnlyCollection<Nominee>> ReadAllNominees() {
+        List<Nominee> nominees = new();
+        await ExecuteCommand(
+            "SELECT ALL discordID, nicknameOverride FROM nominees",
+            readerCallback: async reader => {
+                while (await reader.ReadAsync()) {
+                    ulong userId = reader.GetUInt64("DiscordID");
+                    int nicknameOverrideOrdinal = reader.GetOrdinal("nicknameOverride");
+                    string? nickname;
+                    if (!reader.IsDBNull(nicknameOverrideOrdinal)) {
+                        nickname = reader.GetString("nicknameOverride");
+                    } else {
+                        nickname = null;
+                    }
+                    IReadOnlyList<string> teams = await GetNomineeTeams(userId);
+                    IReadOnlyDictionary<string, ModData> mods = await GetNomineeMods(userId);
+                    nominees.Add(new Nominee(userId, nickname, mods, teams, 0));
+                }
+            }
+        );
+        return nominees;
     }
 
-    public Task<Nominee?> GetNomineeDataIfNominated(ulong userId)
-    {
-        throw new NotImplementedException();
+    public async Task<Nominee?> GetNomineeDataIfNominated(ulong userId) {
+        if (!(await IsNominated(userId))) return null;
+
+        IReadOnlyList<string> teams = await GetNomineeTeams(userId);
+        IReadOnlyDictionary<string, ModData> mods = await GetNomineeMods(userId);
+        return new Nominee(userId, null, mods, teams, 0);
     }
 
-    public Task<IReadOnlyCollection<Ballot>> ReadAllBallots()
+    private async Task<bool> IsNominated(ulong userId)
     {
-        throw new NotImplementedException();
+        bool isNominee = false;
+        await ExecuteCommand(
+            """
+            SELECT teamName
+            FROM userTeams
+            WHERE nomineeDiscordID = @id;
+            """, [ new("@id", userId) ],
+            reader => Task.FromResult(isNominee = reader.HasRows)
+        );
+        return isNominee;
     }
 
-    public Task<VoteResult> CastFirstChoiceVote(ulong voter, ulong nominee)
-    {
-        throw new NotImplementedException();
+    private async Task<IReadOnlyList<string>> GetNomineeTeams(ulong userId) {
+        List<string> teams = new();
+        await ExecuteCommand(
+            """
+            SELECT teamName
+            FROM userTeams
+            WHERE nomineeDiscordID = @id;
+            """, [ new("@id", userId) ],
+            async reader => {
+                while (await reader.ReadAsync()) {
+                    teams.Add(reader.GetString("teamName"));
+                }
+            }
+        );
+        return teams;
+    }
+    
+    private async Task<IReadOnlyDictionary<string, ModData>> GetNomineeMods(ulong userId) {
+        Dictionary<string, ModData> Mods = new();
+        await ExecuteCommand(
+            """
+            SELECT
+                m.modID,
+                m.modName,
+                m.modLink,
+                m.isTeamProject
+            FROM userMods as uM
+                JOIN mods as m
+                ON m.modID = uM.modID
+            WHERE uM.nomineeDiscordID = @id;
+            """, [ new("@id", userId) ],
+            async reader => {
+                while (await reader.ReadAsync()) {
+                    string modId = reader.GetString("modID");
+                    ModData data = new(
+                        reader.GetString("modName"),
+                        reader.GetString("modLink"),
+                        reader.GetBoolean("isTeamProject")
+                    );
+                    Mods.Add(modId, data);
+                }
+            }
+        );
+        return Mods;
     }
 
-    public Task<VoteResult> CastSecondChoiceVote(ulong voter, ulong nominee)
+    public async Task<IReadOnlyCollection<Ballot>> ReadAllBallots()
     {
-        throw new NotImplementedException();
+        return new List<Ballot>();
     }
 
-    public Task<VoteResult> CastThirdChoiceVote(ulong voter, ulong nominee)
+    public async Task<VoteResult> CastFirstChoiceVote(ulong voter, ulong nominee)
     {
-        throw new NotImplementedException();
+        return VoteResult.VotingPeriodOver;
     }
 
-    public Task<Ballot?> GetBallot(ulong userId)
+    public async Task<VoteResult> CastSecondChoiceVote(ulong voter, ulong nominee)
     {
-        throw new NotImplementedException();
+        return VoteResult.VotingPeriodOver;
+    }
+
+    public async Task<VoteResult> CastThirdChoiceVote(ulong voter, ulong nominee)
+    {
+        return VoteResult.VotingPeriodOver;
+    }
+
+    public async Task<Ballot?> GetBallot(ulong userId)
+    {
+        return null;
+    }
+
+    private static bool IsVotingPeriodOngoing()
+    {
+        return DateTime.Now <= new DateTime(2026, 12, 30);
     }
 }

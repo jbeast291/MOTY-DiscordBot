@@ -7,7 +7,8 @@ public static class DatabaseSetup
         await command.Invoke(
             """
             CREATE TABLE IF NOT EXISTS nominees(
-                discordID BIGINT PRIMARY KEY
+                discordID BIGINT PRIMARY KEY,
+                nicknameOverride VARCHAR(255) NULL
             );
 
             CREATE TABLE IF NOT EXISTS mods(
