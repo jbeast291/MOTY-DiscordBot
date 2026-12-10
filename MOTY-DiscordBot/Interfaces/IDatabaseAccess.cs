@@ -14,7 +14,6 @@ public interface IDatabaseAccess
     Task<bool> SetNomineeTeams(ulong nomineeId, IReadOnlyCollection<string> teams);
     Task AddOrSetModData(string modId, ModData data);
     Task<IReadOnlyCollection<Nominee>> ReadAllNominees();
-    Task<Nominee?> GetNomineeDataIfNominated(ulong userId);
     Task<IReadOnlyCollection<Ballot>> ReadAllBallots();
     Task<VoteResult> CastFirstChoiceVote(ulong voter, ulong nominee);
     Task<VoteResult> CastSecondChoiceVote(ulong voter, ulong nominee);

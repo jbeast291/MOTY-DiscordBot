@@ -13,14 +13,10 @@ public class SetNomineeTeamsCommand(IDatabaseAccess database) : InteractionModul
         [Summary("mod", "The names of the teams, separated by commas.")] string teamNames)
     {
         string[] teams = teamNames.Split(',').Select(s => s.Trim()).ToArray();
-        
-        var existingNomineeData = await database.GetNomineeDataIfNominated(user.Id);
-        bool userHasSetTeamsAlready = existingNomineeData?.Teams.Any() ?? false;
 
         if (await database.SetNomineeTeams(user.Id, teams))
         {
             string messageText = $"Set {teams.Length} team(s) for nominee {user.GlobalName}.";
-            if (userHasSetTeamsAlready) messageText += " Overwrote all previously set teams.";
             messageText += " Specified team(s): " + string.Join(", ", teams) + ".";
             await RespondAsync(messageText, ephemeral: false);
         }

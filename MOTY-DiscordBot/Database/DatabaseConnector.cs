@@ -169,14 +169,6 @@ public class DatabaseConnector : IHostedService, IDatabaseAccess
         return nominees;
     }
 
-    public async Task<Nominee?> GetNomineeDataIfNominated(ulong userId) {
-        if (!(await IsNominee(userId))) return null;
-        IReadOnlyList<string> teams = await GetNomineeTeams(userId);
-        IReadOnlyDictionary<string, ModData> mods = await GetNomineeMods(userId);
-        int totalScore = await GetNomineeScore(userId);
-        return new Nominee(userId, null, mods, teams, totalScore);
-    }
-
     public async Task<bool> IsNominee(ulong userId)
     {
         bool isNominee = false;
