@@ -25,3 +25,8 @@
       interval: 5s
       timeout: 5s
       retries: 10
+    volumes:
+      - mariadb_data:/var/lib/mysql
+
+volumes:
+  mariadb_data:
