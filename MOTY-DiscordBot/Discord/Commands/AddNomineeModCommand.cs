@@ -14,7 +14,7 @@ public class AddNomineeModCommand(IDatabaseAccess database) : InteractionModuleB
         [Summary("mod_url", "The link to the mod.")] string modLink,
         [Summary("is_team_project", "If true, the mod is listed as a team project.")] bool isTeamProject = false
     ) {
-        if (!ModUtils.TryParseNexusModId(modLink, out var modId))
+        if (!IDParser.TryParseModId(modLink, out var modId))
         {
             await RespondAsync("This link looks invalid. Could not parse mod ID.");
             return;

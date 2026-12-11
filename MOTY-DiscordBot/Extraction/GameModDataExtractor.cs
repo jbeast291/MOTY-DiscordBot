@@ -15,7 +15,7 @@ public class GameModDataExtractor(IDatabaseAccess database)
             await database.AddNominee(nominee);
             foreach (var authorMod in entry.Value.Mods)
             {
-                if (!ModUtils.TryParseNexusModId(authorMod.Url, out var id))
+                if (!IDParser.TryParseModId(authorMod.Url, out var id))
                     throw new InvalidDataException("Couldn't parse mod ID from URL: " + authorMod.Url);
                 await database.AddOrSetModData(id, new ModData(authorMod.Name, authorMod.Url, false));
                 await database.AddModToNominee(entry.Key, id);

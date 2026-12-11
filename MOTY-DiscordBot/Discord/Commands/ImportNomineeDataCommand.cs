@@ -26,11 +26,11 @@ public class ImportNomineeDataCommand(GameModDataExtractor extractor)
         bool success = await extractor.AddDataToDatabase(await reader.ReadToEndAsync());
         if (!success)
         {
-            await RespondAsync($"Failed to import data! Check if there is any malformed json", ephemeral: true);
+            await FollowupAsync($"Failed to import data! Check if there is any malformed json", ephemeral: true);
         }
         else
         {
-            await RespondAsync($"Successfully imported data!", ephemeral: true);
+            await FollowupAsync($"Successfully imported data!", ephemeral: true);
         }
     }
 }
