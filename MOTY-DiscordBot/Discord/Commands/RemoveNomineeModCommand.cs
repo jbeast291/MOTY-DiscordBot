@@ -12,7 +12,7 @@ public class RemoveNomineeModCommand(IDatabaseAccess database) : InteractionModu
         [Summary("user", "The nominee.")] IUser user,
         [Summary("mod_url", "url of the mod")] string modLink
     ) {
-        if (await database.IsNominee(user.Id))
+        if (!(await database.IsNominee(user.Id)))
         {
             await RespondAsync($"User {user.Username} is not nominated.", ephemeral: true);
             return;
