@@ -19,7 +19,7 @@ public class RemoveNomineeCommand(IDatabaseAccess database) : InteractionModuleB
         else
         {
             await database.RemoveNominee(user.Id);
-            await RespondAsync($"Nominee {user.Mention} has been removed.", ephemeral: false);
+            await RespondAsync($"Nominee {user.GlobalName} has been removed.", ephemeral: false);
         }
     }
 }

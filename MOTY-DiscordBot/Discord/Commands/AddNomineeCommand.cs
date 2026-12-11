@@ -11,7 +11,7 @@ public class AddNomineeCommand(IDatabaseAccess database) : InteractionModuleBase
     public async Task RunCommand([Summary("user", "The user to nominate.")] IUser user)
     {
         if (await database.AddNominee(user.Id))
-            await RespondAsync($"Added user '{user.Mention}' to ballot.", ephemeral: false);
+            await RespondAsync($"Added user '{user.GlobalName}' to ballot.", ephemeral: false);
         else
             await RespondAsync($"Nominee '{user.Mention}' has already been added.", ephemeral: true);
     }
