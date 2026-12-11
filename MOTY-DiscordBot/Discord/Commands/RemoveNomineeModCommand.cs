@@ -10,11 +10,17 @@ public class RemoveNomineeModCommand(IDatabaseAccess database) : InteractionModu
     [SlashCommand("remove_nominee_mod", "Removes a mod from a nominee's contributions.")]
     public async Task RunCommand(
         [Summary("user", "The nominee.")] IUser user,
-        [Summary("mod_id", "The ID of the mod. Format: 'platform:game_name:nexus_id'. Example: 'nexus:subnautica:1820'")] string modId)
-    {
+        [Summary("mod_url", "url of the mod")] string modLink
+    ) {
         if (await database.IsNominee(user.Id))
         {
             await RespondAsync($"User {user.Username} is not nominated.", ephemeral: true);
+            return;
+        }
+
+        if (!IDParser.TryParseModId(modLink, out var modId))
+        {
+            await RespondAsync("This link looks invalid. Could not parse the mod ID.");
             return;
         }
 
