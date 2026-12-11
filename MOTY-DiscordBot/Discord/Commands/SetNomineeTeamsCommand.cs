@@ -10,7 +10,7 @@ public class SetNomineeTeamsCommand(IDatabaseAccess database) : InteractionModul
     [SlashCommand("set_nominee_teams", "Sets the teams of the given nominee.")]
     public async Task RunCommand(
         [Summary("user", "The nominee.")] IUser user,
-        [Summary("mod", "The names of the teams, separated by commas.")] string teamNames)
+        [Summary("teams", "The names of the teams, separated by commas.")] string teamNames)
     {
         string[] teams = teamNames.Split(',').Select(s => s.Trim()).ToArray();
 
