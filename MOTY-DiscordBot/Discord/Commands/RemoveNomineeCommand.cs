@@ -10,8 +10,8 @@ public class RemoveNomineeCommand(IDatabaseAccess database) : InteractionModuleB
     [SlashCommand("remove_nominee", "Removes a nominee from the ballot.")]
     public async Task RunCommand(
         [Summary("user", "The nominee.")] IUser user,
-        [Summary("are_you_sure", "Are you sure?")] bool areYouSure)
-    {
+        [Summary("are_you_sure", "Are you sure?")] bool areYouSure
+    ) {
         if (!areYouSure) 
         {
             await RespondAsync("Canceling action.");
