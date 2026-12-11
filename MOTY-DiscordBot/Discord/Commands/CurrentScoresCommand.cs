@@ -8,7 +8,7 @@ namespace MOTY_DiscordBot.Discord.Commands;
 
 public class CurrentScoresCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
 {
-    [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
+    [RequireRole(1580807859032031313)]
     [SlashCommand("current_scores", "Get a text file of the current scores")]
     public async Task RunCommand() {
         await DeferAsync();

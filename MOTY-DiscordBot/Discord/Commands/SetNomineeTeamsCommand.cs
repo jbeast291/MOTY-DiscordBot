@@ -6,7 +6,7 @@ namespace MOTY_DiscordBot.Discord.Commands;
 
 public class SetNomineeTeamsCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
 {
-    [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
+    [RequireRole(1580807859032031313)]
     [SlashCommand("set_nominee_teams", "Sets the teams of the given nominee.")]
     public async Task RunCommand(
         [Summary("user", "The nominee.")] IUser user,

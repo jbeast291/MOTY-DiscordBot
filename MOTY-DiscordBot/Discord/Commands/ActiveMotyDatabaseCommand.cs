@@ -5,7 +5,7 @@ namespace MOTY_DiscordBot.Discord.Commands;
 
 public class ActiveMotyDatabaseCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
 {
-    [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
+    [RequireRole(1580807859032031313)]
     [SlashCommand("check_active_moty_database", "Checks the active MOTY database.")]
     public async Task RunCommand()
     {

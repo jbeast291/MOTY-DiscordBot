@@ -8,7 +8,7 @@ namespace MOTY_DiscordBot.Discord.Commands;
 
 public class GetAllNomineesCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
 {
-    [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
+    [RequireRole(1580807859032031313)]
     [SlashCommand("get_all_nominees", "Get a text file of the current nominees.")]
     public async Task RunCommand(
         [Summary("with_mods", "export with each mod a user has")] bool withMods = true,

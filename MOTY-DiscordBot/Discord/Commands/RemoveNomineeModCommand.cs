@@ -6,7 +6,7 @@ namespace MOTY_DiscordBot.Discord.Commands;
 
 public class RemoveNomineeModCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
 {
-    [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
+    [RequireRole(1580807859032031313)]
     [SlashCommand("remove_nominee_mod", "Removes a mod from a nominee's contributions.")]
     public async Task RunCommand(
         [Summary("user", "The nominee.")] IUser user,

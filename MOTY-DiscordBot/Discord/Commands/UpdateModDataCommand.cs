@@ -6,7 +6,7 @@ namespace MOTY_DiscordBot.Discord.Commands;
 
 public class UpdateModDataCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
 {
-    [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
+    [RequireRole(1580807859032031313)]
     [SlashCommand("update_mod_data", "Update's a given mod's data.")]
     public async Task RunCommand(
         [Summary("mod_name", "The name of the mod.")] string modName,

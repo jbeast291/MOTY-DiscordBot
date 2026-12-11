@@ -14,7 +14,7 @@ public partial class VoteEmbed(IDatabaseAccess database) : InteractionModuleBase
     private const string NoSelectionString = "Nobody yet";
     private const string UnknownUserString = "unknown user";
 
-    [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
+    [RequireRole(1580807859032031313)]
     [SlashCommand("generate_moty_embeds", "Creates all embeds in the current channel.")]
     public async Task RunCommand()
     {

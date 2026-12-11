@@ -6,7 +6,7 @@ namespace MOTY_DiscordBot.Discord.Commands;
 
 public class AddNomineeModCommand(IDatabaseAccess database) : InteractionModuleBase<SocketInteractionContext>
 {
-    [DefaultMemberPermissions(CommandConfiguration.GlobalCommandPermission)]
+    [RequireRole(1580807859032031313)]
     [SlashCommand("add_nominee_mod", "Adds a mod to a nominee's contributions.")]
     public async Task RunCommand(
         [Summary("user", "The nominee.")] IUser user,
